@@ -107,7 +107,7 @@ function renderFormationEffects(){
   if(water)effects.push("💧 水属性：貫通ブロック数 +"+water);
   if(wood)effects.push("🌳 木属性：パドル反射 "+Math.max(1,11-wood)+"回ごとに分裂（装備 "+wood+"体）");
   if(blast)effects.push("💥 爆発属性：周囲ダメージ（画数合計 "+blast+"）");
-  if(score>1)effects.push("⭐ スコア倍率："+score.toFixed(2).replace(/0+$/,"").replace(/\\.$/,"")+"倍");
+  if(score>1)effects.push("⭐ スコア倍率："+score.toFixed(2)+"倍");
   ui.formationEffects.innerHTML="<strong>発動中のチーム効果</strong>"+(effects.length?effects.map(e=>"<p>"+e+"</p>").join(""):"<p>現在、特殊効果はありません。</p>");
 }
 function renderCollection(){
@@ -200,10 +200,8 @@ function summon(count) {
       const c=character(result.id);
       const card=document.createElement("div");
       card.className="gacha-result-card";
-      const badge=document.createElement("span");
-      badge.className="new-badge";
-      badge.textContent=result.isNew?"NEW":"DUPLICATE";
-      if(!result.isNew)badge.classList.add("duplicate-badge");
+      const badge=result.isNew?document.createElement("span"):null;
+      if(badge){badge.className="new-badge";badge.textContent="NEW";}
       const rarity=document.createElement("small");
       rarity.textContent="★".repeat(c.rarity)+"  "+c.rarity+" STAR";
       const name=document.createElement("strong");
@@ -212,7 +210,8 @@ function summon(count) {
       element.textContent=c.element.toUpperCase()+" · "+c.strokes+"画";
       const desc=document.createElement("p");
       desc.textContent=c.desc;
-      card.append(badge,rarity,name,element,desc);
+      if(badge)card.append(badge);
+      card.append(rarity,name,element,desc);
       cards.appendChild(card);
     });
     ui.gachaResult.appendChild(cards);
@@ -222,13 +221,7 @@ function summon(count) {
     empty.textContent="獲得結果はありませんでした。";
     ui.gachaResult.appendChild(empty);
   }
-  if(duplicates.length){
-    const duplicateText=document.createElement("p");
-    duplicateText.className="gacha-duplicate-note";
-    duplicateText.textContent="重複："+duplicates.join("・")+"（各20コイン還元）";
-    ui.gachaResult.appendChild(duplicateText);
-  }
-}
+ }
 function showScreen(name){
   const target=document.getElementById("screen-"+name);
   if(!target)return;
