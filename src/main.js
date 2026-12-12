@@ -133,11 +133,9 @@ class BreakerScene extends Phaser.Scene {
     this.physics.world.setBoundsCollision(true,true,true,false);
     this.paddle=this.add.rectangle(WIDTH/2,this.paddleY,78,12,0x78e6d0);
     this.physics.add.existing(this.paddle,true);
-    this.createBall(WIDTH/2,this.paddleY-16,false);
     this.bricks=this.physics.add.staticGroup();
     this.makeBricks();
-    this.physics.add.collider(this.ball,this.paddle,this.hitPaddle,null,this);
-    this.physics.add.collider(this.ball,this.bricks,this.hitBrick,null,this);
+    this.createBall(WIDTH/2,this.paddleY-16,false);
     this.input.on("pointermove",p=>this.movePaddle(p.x));
     this.input.on("pointerdown",p=>{this.movePaddle(p.x);this.startOrRestart();});
     this.input.keyboard.on("keydown-LEFT",()=>this.movePaddle(this.paddle.x-24));
@@ -175,6 +173,7 @@ class BreakerScene extends Phaser.Scene {
     ball.body.onWorldBounds=true;ball.body.setVelocity(0,0);
     this.physics.add.collider(ball,this.paddle,this.hitPaddle,null,this);
     this.physics.add.collider(ball,this.bricks,this.hitBrick,null,this);
+    ball.pierceRemaining=this.waterPower||0;
     this.balls.push(ball);
     if(!this.ball)this.ball=ball;
     return ball;
@@ -210,6 +209,7 @@ class BreakerScene extends Phaser.Scene {
     const offset=(ball.x-paddle.x)/39,angle=Phaser.Math.Clamp(offset,-.88,.88);
     const velocity=new Phaser.Math.Vector2(Math.sin(angle),-Math.cos(angle)).scale(BALL_SPEED);
     ball.body.setVelocity(velocity.x,velocity.y);
+    ball.pierceRemaining=this.waterPower||0;
     if(ball===this.ball){
       this.paddleHits++;
       if(this.woodPower>0&&this.paddleHits%(10/this.woodPower)===0&&this.balls.length<4)this.splitBall();
@@ -224,6 +224,10 @@ class BreakerScene extends Phaser.Scene {
     if(!brick.active||this.ended)return;
     let damage=1+this.firePower;
     brick.hp-=damage;
+    if(this.waterPower>0&&ball.pierceRemaining>0){
+      ball.pierceRemaining--;
+      ball.body.setVelocity(ball.body.velocity.x,-ball.body.velocity.y);
+    }
     if(brick.hp>0){
       brick.setFillStyle(Phaser.Display.Color.ValueToColor(0xf7d66a).color);
       brick.setAlpha(.55+.45*(brick.hp/brick.maxHp));
