@@ -11,36 +11,46 @@
   <script defer src="./src/main.js"></script>
 </head>
 <body>
-  <main class="app-shell">
-    <header class="game-header">
-      <div class="brand">RETRO <span>BREAKER</span></div>
-      <div class="subtitle">CLASSIC ARCADE • BUILD YOUR TEAM</div>
-    </header>
-    <section class="stage-bar">
-      <label for="stage-select">STAGE</label>
-      <select id="stage-select" aria-label="ステージ選択"></select>
-      <button id="stage-start" type="button">PLAY</button>
-      <div class="coin-display">COIN <strong id="coins">0</strong></div>
-    </section>
-    <section class="game-layout" aria-label="ゲーム画面">
-      <div class="game-frame"><div id="game"></div></div>
-      <aside class="side-panel">
-        <div class="stat-card"><span class="stat-label">SCORE</span><strong id="score">000000</strong></div>
-        <div class="stat-card"><span class="stat-label">LIVES</span><strong id="lives">3</strong></div>
-        <div class="help-card"><strong>HOW TO PLAY</strong><p>画面の好きな場所を指でなぞってパドルを移動。タップでスタート。</p></div>
-        <div class="status" id="status" aria-live="polite">TAP TO START</div>
-      </aside>
-    </section>
-    <section class="team-panel">
-      <div class="team-heading"><strong>CHARACTER TEAM</strong><span>5 SLOTS</span></div>
-      <div id="roster" class="roster"></div>
-      <div id="character-info" class="character-info"></div>
-      <div class="summon-row">
-        <button id="summon" type="button">GACHA 1回 100 COIN</button>
-        <button id="summon-ten" type="button">10回 900 COIN</button>
-      </div>
-    </section>
-    <footer>© RETRO BREAKER</footer>
-  </main>
-</body>
-</html>
+<main class="app-shell">
+  <header class="app-header"><div class="brand">RETRO <span>BREAKER</span></div><div class="coin-display">COIN <strong id="coins">0</strong></div></header>
+  <section id="screen-home" class="screen active">
+    <div class="home-hero"><div class="eyebrow">CLASSIC ARCADE • BUILD YOUR TEAM</div><h1>RETRO<br><span>BREAKER</span></h1><p>YOUR PIXEL ADVENTURE STARTS HERE</p><button id="home-play" class="primary-button">▶ PLAY GAME</button></div>
+    <div class="home-shortcuts"><button data-go="gacha">GACHA</button><button data-go="formation">FORMATION</button><button data-go="collection">COLLECTION</button></div>
+    <div class="home-note">5 CHARACTER SLOTS ・ STAGE 01 — 50</div>
+  </section>
+  <section id="screen-game" class="screen game-screen">
+    <div class="game-topbar"><button class="back-button" data-go="home">← HOME</button><label for="stage-select">STAGE</label><select id="stage-select" aria-label="ステージ選択"></select><button id="stage-start" type="button">START</button><div class="game-stats"><span>SCORE <b id="score">000000</b></span><span>LIFE <b id="lives">3</b></span></div></div>
+    <div class="game-frame"><div id="game"></div></div>
+    <div class="game-status" id="status" aria-live="polite">TAP TO START</div>
+  </section>
+  <section id="screen-gacha" class="screen content-screen">
+    <div class="screen-heading"><span>01 / RECRUIT</span><h2>CHARACTER GACHA</h2><p>コインを使って新しい仲間を獲得しよう。</p></div>
+    <div class="gacha-machine"><div class="gacha-orb">★</div><div>NEW CHARACTER<br>NEW POWER</div></div>
+    <div class="summon-row"><button id="summon">1回ガチャ · 100 COIN</button><button id="summon-ten">10連ガチャ · 900 COIN</button></div>
+    <div id="gacha-result" class="result-text">仲間との出会いが待っている！</div>
+  </section>
+  <section id="screen-formation" class="screen content-screen">
+    <div class="screen-heading"><span>02 / CUSTOMIZE</span><h2>FORMATION</h2><p>バトルに連れていく5体を選ぼう。</p></div>
+    <div class="team-heading"><strong>ACTIVE LOADOUT</strong><span>5 SLOTS</span></div><div id="roster" class="roster"></div><div id="character-info" class="character-info"></div>
+  </section>
+  <section id="screen-collection" class="screen content-screen">
+    <div class="screen-heading"><span>03 / ARCHIVE</span><h2>CHARACTER BOOK</h2><p>出会ったキャラクターと能力を確認しよう。</p></div>
+    <div id="collection-list" class="collection-list"></div>
+  </section>
+  <section id="screen-settings" class="screen content-screen">
+    <div class="screen-heading"><span>04 / SYSTEM</span><h2>SETTINGS</h2><p>ゲームの遊び方と保存について。</p></div>
+    <article class="setting-card"><h3>HOW TO PLAY</h3><p>ゲーム画面を指でなぞるとパドルが左右に動くよ。タップするとボールが発射されるよ。</p></article>
+    <article class="setting-card"><h3>GAME RULES</h3><p>鉄ブロックは破壊できないブロック。キャラクターの属性やアイテムを活用してステージを攻略しよう。</p></article>
+    <article class="setting-card"><h3>SAVE DATA</h3><p>コイン・ステージクリア状況・所持キャラクター・編成は、このブラウザに保存されるよ。</p></article>
+    <div class="version-label">RETRO BREAKER · WEB EDITION</div>
+  </section>
+  <nav class="bottom-nav" aria-label="メインメニュー">
+    <button class="nav-item active" data-go="home"><span>⌂</span>HOME</button>
+    <button class="nav-item" data-go="game"><span>▣</span>GAME</button>
+    <button class="nav-item" data-go="gacha"><span>✦</span>GACHA</button>
+    <button class="nav-item" data-go="formation"><span>♟</span>TEAM</button>
+    <button class="nav-item" data-go="collection"><span>▤</span>BOOK</button>
+    <button class="nav-item" data-go="settings"><span>⚙</span>SET</button>
+  </nav>
+</main>
+</body></html>
