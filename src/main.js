@@ -261,7 +261,7 @@ class BreakerScene extends Phaser.Scene {
       const baseHp=this.stageNumber%10===0 ? (row<2?5:3) : (this.stageNumber<3?1:1+Math.floor((this.stageNumber-1)/12)+(row%3===0?1:0));
       let type="normal";
       const seed=(row*11+col*7+this.stageNumber*3)%19;
-      if(this.stageNumber>=3 && seed===0) type="powerup";
+      if(this.stageNumber>=1 && (seed===0 || seed===7)) type="powerup";
       else if(this.stageNumber>=5 && seed===6) type="element";
       else if(this.stageNumber>=2 && seed===9) type="iron";
       const hp=type==="iron"?999999:baseHp;
