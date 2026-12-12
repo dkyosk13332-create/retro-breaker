@@ -6,9 +6,9 @@ const SAVE_KEY = "retro-breaker-save-v1";
 const CHARACTERS = [
   {id:"火",name:"火",rarity:3,strokes:4,element:"fire",desc:"命中したブロックに追加ダメージ"},
   {id:"水",name:"水",rarity:3,strokes:4,element:"water",desc:"ボールの貫通力を強化"},
-  {id:"木",name:"木",rarity:3,strokes:4,element:"wood",desc:"パドル反射10回ごとに分裂"},
+  {id:"木",name:"木",rarity:3,strokes:4,element:"wood",desc:"装備数に応じて分裂までの反射回数を短縮"},
   {id:"炎",name:"炎",rarity:4,strokes:8,element:"fire",desc:"強い火属性ダメージ"},
-  {id:"森",name:"森",rarity:4,strokes:12,element:"wood",desc:"木属性の分裂能力"},
+  {id:"森",name:"森",rarity:4,strokes:12,element:"wood",desc:"装備数に応じて分裂までの反射回数を短縮"},
   {id:"氷",name:"氷",rarity:4,strokes:6,element:"water",desc:"水属性の貫通能力"},
   {id:"龍",name:"龍",rarity:5,strokes:16,element:"fire",desc:"強力な火属性ダメージ"},
   {id:"雷",name:"雷",rarity:5,strokes:13,element:"blast",desc:"画数に応じた周囲爆発"},
@@ -332,7 +332,7 @@ class BreakerScene extends Phaser.Scene {
     ball.pierceRemaining=this.waterPower||0;
     if(ball===this.ball){
       this.paddleHits++;
-      if(this.woodPower>0&&this.paddleHits%10===0){for(let i=0;i<this.woodPower&&this.balls.length<4;i++)this.splitBall();}
+      if(this.woodPower>0){const splitInterval=Math.max(1,11-this.woodPower);if(this.paddleHits%splitInterval===0&&this.balls.length<4)this.splitBall();}
     }
   }
   splitBall(){
