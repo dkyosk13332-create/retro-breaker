@@ -333,16 +333,19 @@ class BreakerScene extends Phaser.Scene {
     const startX=(WIDTH-(cols*brickW+(cols-1)*gapX))/2+brickW/2;
     this.totalBricks=0;
     for(let row=0;row<rows;row++)for(let col=0;col<cols;col++){
-      if((row+col+this.stageNumber)%13===0&&this.stageNumber>2)continue;
+      const cellIndex=row*cols+col;
+      const guaranteedPowerups={2:"multiball",8:"double",14:"life",20:"pierce",26:"paddle",32:"none"};
+      const guaranteedCell=[5,10,17,2,8,14,20,26,32].includes(cellIndex);
+      if((row+col+this.stageNumber)%13===0&&this.stageNumber>2&&!guaranteedCell)continue;
       const x=startX+col*(brickW+gapX),y=58+row*(brickH+gapY);
       const baseHp=this.stageNumber%10===0 ? (row<2?5:3) : (this.stageNumber<3?1:1+Math.floor((this.stageNumber-1)/12)+(row%3===0?1:0));
       let type="normal";
       let powerType=null;
       const seed=(row*11+col*7+this.stageNumber*3)%19;
-      if(this.stageNumber>=1 && (seed===0 || seed===7)) {type="powerup";const effects=["multiball","double","life","pierce","paddle","none"];powerType=effects[(row*3+col*5+this.stageNumber)%effects.length];}
-      else if(this.stageNumber>=5 && seed===6) type="element";
-      else if(this.stageNumber>=2 && seed===9) type="iron";
-      const hp=type==="iron"?999999:baseHp;
+      if(Object.prototype.hasOwnProperty.call(guaranteedPowerups,cellIndex)){type="powerup";powerType=guaranteedPowerups[cellIndex];}
+      else if(cellIndex===10 || (this.stageNumber>=5 && seed===6)) type="element";
+      else if(cellIndex===17 || (this.stageNumber>=2 && seed===9)) type="iron";
+      const hp=type==="iron"?999999:cellIndex===5?Math.max(2,baseHp):baseHp;
       const effectColors={multiball:0xf7d66a,double:0xf08a3c,life:0xf07878,pierce:0x78e6f0,paddle:0xb69cff,none:0xffffff};
       const color=type==="powerup"?effectColors[powerType]:type==="bomb"?0xf07878:type==="element"?0xb69cff:type==="iron"?0x8c96a8:type==="normal"&&hp>1?0x8c542b:0xffffff;
       const brick=this.add.rectangle(x,y,brickW,brickH,color);
