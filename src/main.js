@@ -343,9 +343,10 @@ class BreakerScene extends Phaser.Scene {
       let powerType=null;
       const seed=(row*11+col*7+this.stageNumber*3)%19;
       if(Object.prototype.hasOwnProperty.call(guaranteedPowerups,cellIndex)){type="powerup";powerType=guaranteedPowerups[cellIndex];}
+      else if(this.stageNumber>=4 && (seed===0 || seed===7)){type="powerup";const effects=["multiball","double","life","pierce","paddle","none"];powerType=effects[(row*3+col*5+this.stageNumber)%effects.length];}
       else if(cellIndex===10 || (this.stageNumber>=5 && seed===6)) type="element";
       else if(cellIndex===17 || (this.stageNumber>=2 && seed===9)) type="iron";
-      const hp=type==="iron"?999999:cellIndex===5?Math.max(2,baseHp):baseHp;
+      const hp=type==="iron"?999999:(cellIndex===5 || (this.stageNumber>=4 && seed===3))?Math.max(2,baseHp):baseHp;
       const effectColors={multiball:0xf7d66a,double:0xf08a3c,life:0xf07878,pierce:0x78e6f0,paddle:0xb69cff,none:0xffffff};
       const color=type==="powerup"?effectColors[powerType]:type==="bomb"?0xf07878:type==="element"?0xb69cff:type==="iron"?0x8c96a8:type==="normal"&&hp>1?0x8c542b:0xffffff;
       const brick=this.add.rectangle(x,y,brickW,brickH,color);
