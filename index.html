@@ -14,16 +14,31 @@
   <main class="app-shell">
     <header class="game-header">
       <div class="brand">RETRO <span>BREAKER</span></div>
-      <div class="subtitle">CLASSIC ARCADE • STAGE 01</div>
+      <div class="subtitle">CLASSIC ARCADE • BUILD YOUR TEAM</div>
     </header>
+    <section class="stage-bar">
+      <label for="stage-select">STAGE</label>
+      <select id="stage-select" aria-label="ステージ選択"></select>
+      <button id="stage-start" type="button">PLAY</button>
+      <div class="coin-display">COIN <strong id="coins">0</strong></div>
+    </section>
     <section class="game-layout" aria-label="ゲーム画面">
       <div class="game-frame"><div id="game"></div></div>
       <aside class="side-panel">
         <div class="stat-card"><span class="stat-label">SCORE</span><strong id="score">000000</strong></div>
         <div class="stat-card"><span class="stat-label">LIVES</span><strong id="lives">3</strong></div>
-        <div class="help-card"><strong>HOW TO PLAY</strong><p>パドルを指やマウスで動かしてボールを打ち返そう。</p><p>画面タップでスタート。キーボードでは ← → / SPACE。</p></div>
+        <div class="help-card"><strong>HOW TO PLAY</strong><p>画面の好きな場所を指でなぞってパドルを移動。タップでスタート。</p></div>
         <div class="status" id="status" aria-live="polite">TAP TO START</div>
       </aside>
+    </section>
+    <section class="team-panel">
+      <div class="team-heading"><strong>CHARACTER TEAM</strong><span>5 SLOTS</span></div>
+      <div id="roster" class="roster"></div>
+      <div id="character-info" class="character-info"></div>
+      <div class="summon-row">
+        <button id="summon" type="button">GACHA 1回 100 COIN</button>
+        <button id="summon-ten" type="button">10回 900 COIN</button>
+      </div>
     </section>
     <footer>© RETRO BREAKER</footer>
   </main>
