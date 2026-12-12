@@ -90,6 +90,7 @@ function renderMeta() {
     ui.roster.appendChild(button);
   }
   ui.characterInfo.textContent="変更するスロットを選び、下のキャラクターをタップ！";
+  renderCollection();
 }
 function renderCollection(){
   const sorters={
