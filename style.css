@@ -1,7 +1,7 @@
 :root{color-scheme:dark;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:#101323;color:#f4f0d8}
-*{box-sizing:border-box}html,body{margin:0;min-height:100%}
-body{min-height:100svh;background:radial-gradient(ellipse at top,#252b49 0%,#101323 58%);display:flex;justify-content:center}
-.app-shell{width:min(100%,760px);padding:18px 14px 12px}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;overscroll-behavior:none}
+body{height:100svh;min-height:0;overflow:hidden;background:radial-gradient(ellipse at top,#252b49 0%,#101323 58%);display:flex;justify-content:center}
+.app-shell{width:min(100%,760px);height:100svh;min-height:0;overflow:hidden;padding:18px 14px 12px;display:flex;flex-direction:column}
 .game-header{text-align:center;margin:2px 0 14px}
 .brand{font-size:clamp(24px,6vw,34px);font-weight:900;letter-spacing:.12em;color:#f7d66a;text-shadow:3px 3px 0 #a74465}
 .brand span{color:#78e6d0}.subtitle{margin-top:5px;font-size:10px;letter-spacing:.2em;color:#aab2d1}
@@ -16,5 +16,5 @@ body{min-height:100svh;background:radial-gradient(ellipse at top,#252b49 0%,#101
 .help-card p{font-size:11px;line-height:1.65;color:#c3c9df;margin:8px 0 0}
 .status{color:#f7d66a;font-size:11px;text-align:center;letter-spacing:.1em;min-height:18px}
 footer{text-align:center;color:#6e7697;font-size:9px;letter-spacing:.18em;margin-top:14px}
-@media (orientation:portrait),(max-width:560px){.app-shell{padding-top:max(10px,env(safe-area-inset-top))}.game-layout{flex-direction:column;gap:10px}.game-frame{width:min(100%,calc((100svh - 205px)*360/560));flex:0 1 auto}.side-panel{width:min(100%,360px);display:grid;grid-template-columns:1fr 1fr;gap:8px}.stat-card{padding:7px 10px}.stat-card strong{font-size:19px}.help-card{grid-column:1/-1}.help-card p{margin-top:5px}.status{grid-column:1/-1}}
+@media (orientation:portrait),(max-width:560px){.app-shell{height:100svh;padding: max(7px,env(safe-area-inset-top)) 10px max(6px,env(safe-area-inset-bottom));}.game-header{flex:0 0 auto;margin:0 0 6px}.brand{font-size:clamp(20px,5.5vw,27px)}.subtitle{font-size:9px;margin-top:2px}.game-layout{flex:1 1 auto;min-height:0;flex-direction:column;gap:6px}.game-frame{width:min(100%,calc((100svh - 245px)*360/560));max-height:calc(100svh - 245px);flex:0 1 auto;min-height:0}.side-panel{width:min(100%,360px);display:grid;grid-template-columns:1fr 1fr;gap:6px;flex:0 0 auto}.stat-card{padding:5px 9px}.stat-label{font-size:9px;margin-bottom:2px}.stat-card strong{font-size:17px}.help-card{grid-column:1/-1;padding:6px 9px}.help-card p{font-size:10px;line-height:1.35;margin:3px 0 0}.status{grid-column:1/-1;min-height:14px;font-size:10px}footer{flex:0 0 auto;margin-top:4px;font-size:8px}}
 @media (max-height:650px) and (orientation:landscape){.app-shell{padding-top:7px}.game-header{margin-bottom:7px}.game-frame{width:min(48vw,calc((100svh - 90px)*360/560))}.game-layout{gap:12px}}
