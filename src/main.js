@@ -353,7 +353,7 @@ class BreakerScene extends Phaser.Scene {
       this.physics.add.existing(brick,true);this.bricks.add(brick);this.totalBricks++;
       const effectMarks={multiball:"+",double:"×2",life:"+1",pierce:"P",paddle:"↔",none:""};
       const label=type==="powerup"?effectMarks[powerType]:type==="iron"?"◆":hp>1?String(hp):"";
-      if(label)this.add.text(x,y,label,{fontFamily:"monospace",fontSize:type==="powerup"&&powerType==="double"?"9px":"10px",fontStyle:"bold",color:"#171a2b"}).setOrigin(.5).setDepth(2);
+      if(label)brick.labelText=this.add.text(x,y,label,{fontFamily:"monospace",fontSize:type==="powerup"&&powerType==="double"?"9px":"10px",fontStyle:"bold",color:"#171a2b"}).setOrigin(.5).setDepth(2);
     }
   }
   movePaddle(x){
@@ -408,6 +408,8 @@ class BreakerScene extends Phaser.Scene {
     if(!brick.active||this.ended||brick.type==="iron")return;
     brick.hp-=amount;
     if(brick.hp<=0){this.breakBrick(brick,fromExplosion);return;}
+    if(brick.hpLabel)brick.hpLabel.setText(String(brick.hp));
+    if(brick.labelText&&brick.maxHp>1)brick.labelText.setText(String(brick.hp));
     brick.setAlpha(1);
     if(brick.type==="normal"&&brick.maxHp>1){
       const progress=1-(brick.hp/brick.maxHp);
@@ -429,6 +431,7 @@ class BreakerScene extends Phaser.Scene {
   breakBrick(brick,fromExplosion=false){
     if(!brick.active||this.ended)return;
     const bx=brick.x,by=brick.y,type=brick.type,powerType=brick.powerType;
+    if(brick.labelText)brick.labelText.destroy();
     brick.destroy();
     if(type==="powerup"&&powerType!=="none")this.dropPowerup(bx,by,powerType);
     this.score+=Math.round(100*this.scoreMultiplier);
