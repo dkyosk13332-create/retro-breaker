@@ -49,7 +49,11 @@ class BreakerScene extends Phaser.Scene {
     });
 
     this.input.on("pointermove", pointer => this.movePaddle(pointer.x));
-    this.input.on("pointerdown", () => this.startOrRestart());
+    // Move the paddle immediately on touch-down, including taps in the lower playfield.
+    this.input.on("pointerdown", pointer => {
+      this.movePaddle(pointer.x);
+      this.startOrRestart();
+    });
     this.input.keyboard.on("keydown-LEFT", () => this.movePaddle(this.paddle.x - 24));
     this.input.keyboard.on("keydown-RIGHT", () => this.movePaddle(this.paddle.x + 24));
     this.input.keyboard.on("keydown-SPACE", () => this.startOrRestart());
