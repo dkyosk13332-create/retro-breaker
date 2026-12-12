@@ -36,3 +36,10 @@ button,select{font:inherit;color:#f4f0d8;background:#252d49;border:1px solid #59
 #screen-gacha:has(.gacha-result-cards) .gacha-machine{flex-basis:105px;min-height:105px}
 #screen-gacha:has(.gacha-result-cards) .gacha-orb{width:64px;height:64px;font-size:30px}
 #screen-gacha:has(.gacha-result-cards) .gacha-machine{gap:7px}
+
+/* Formation effects and duplicate gacha badges */
+.formation-effects{margin:2px 2px 12px;padding:11px;border:1px solid #596184;border-radius:8px;background:#202743;color:#c3c9df;font-size:10px;line-height:1.5}
+.formation-effects>strong{display:block;color:#f7d66a;font-size:11px;margin-bottom:6px}
+.formation-effects p{margin:4px 0}
+.duplicate-badge{background:#596184;color:#fff}
+.gacha-result-card:has(.duplicate-badge){border-color:#77819f;box-shadow:0 0 12px #77819f33}
