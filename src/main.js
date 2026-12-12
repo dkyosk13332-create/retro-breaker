@@ -61,7 +61,8 @@ const ui = {
   formationList:document.getElementById("formation-list"),
   formationSort:document.getElementById("formation-sort"),
   summonLabel:document.getElementById("summon-label"),
-  summonTenLabel:document.getElementById("summon-ten-label")
+  summonTenLabel:document.getElementById("summon-ten-label"),
+  gameTeam:document.getElementById("game-team")
 };
 
 function persist() {
@@ -72,6 +73,18 @@ function character(id) { return CHARACTERS.find(c => c.id === id) || CHARACTERS[
 function equippedCharacters() { return saveData.equipped.map(character); }
 function hasElement(element) { return equippedCharacters().some(c => c.element === element); }
 
+function renderGameTeam(){
+  if(!ui.gameTeam)return;
+  ui.gameTeam.innerHTML="";
+  saveData.equipped.forEach((id,index)=>{
+    const c=character(id);
+    const member=document.createElement("span");
+    member.className="game-team-member";
+    member.textContent=(index+1)+" · "+c.name;
+    member.title=c.name+" / "+c.element;
+    ui.gameTeam.appendChild(member);
+  });
+}
 function renderMeta() {
   ui.coins.textContent = String(saveData.coins);
   ui.stage.innerHTML = "";
@@ -92,6 +105,7 @@ function renderMeta() {
   }
   ui.characterInfo.textContent="変更するスロットを選び、下のキャラクターをタップ！";
   renderFormationEffects();
+  renderGameTeam();
   renderCollection();
 }
 function renderFormationEffects(){
@@ -508,7 +522,7 @@ class BreakerScene extends Phaser.Scene {
     this.add.text(WIDTH/2,HEIGHT/2-14,title,{fontFamily:"monospace",fontSize:"22px",fontStyle:"bold",color:"#f7d66a"}).setOrigin(.5).setDepth(11);
     this.add.text(WIDTH/2,HEIGHT/2+18,subtitle,{fontFamily:"monospace",fontSize:"9px",color:"#c3c9df"}).setOrigin(.5).setDepth(11);
   }
-  updateHud(){ui.score.textContent=String(this.score).padStart(6,"0");ui.lives.textContent=String(this.lives);}
+  updateHud(){ui.score.textContent=String(this.score).padStart(6,"0");ui.lives.textContent="♥".repeat(Math.max(0,this.lives));ui.lives.setAttribute("aria-label",this.lives+" lives");}
   showStatus(message){ui.status.textContent=message;}
   update(){
     if(this.paddleBoostUntil&&this.time.now>=this.paddleBoostUntil){
