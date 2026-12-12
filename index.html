@@ -25,13 +25,14 @@
   </section>
   <section id="screen-gacha" class="screen content-screen">
     <div class="screen-heading"><span>01 / RECRUIT</span><h2>CHARACTER GACHA</h2><p>コインを使って新しい仲間を獲得しよう。</p></div>
+    <div class="gacha-tabs"><button data-gacha="normal" class="active">通常</button><button data-gacha="rare">★3〜★5限定</button><button data-gacha="unowned">未入手限定</button></div>
     <div class="gacha-machine"><div class="gacha-orb">★</div><div>NEW CHARACTER<br>NEW POWER</div></div>
-    <div class="summon-row"><button id="summon">1回ガチャ · 100 COIN</button><button id="summon-ten">10連ガチャ · 900 COIN</button></div>
+    <div class="summon-row"><button id="summon"><span id="summon-label">1回 · 100 COIN</span></button><button id="summon-ten"><span id="summon-ten-label">10連 · 900 COIN</span></button></div>
     <div id="gacha-result" class="result-text">仲間との出会いが待っている！</div>
   </section>
   <section id="screen-formation" class="screen content-screen">
     <div class="screen-heading"><span>02 / CUSTOMIZE</span><h2>FORMATION</h2><p>バトルに連れていく5体を選ぼう。</p></div>
-    <div class="team-heading"><strong>ACTIVE LOADOUT</strong><span>5 SLOTS</span></div><div id="roster" class="roster"></div><div id="character-info" class="character-info"></div>
+    <div class="team-heading"><strong>ACTIVE LOADOUT</strong><span>枠を選んでからキャラをタップ</span></div><div id="roster" class="roster"></div><div id="character-info" class="character-info"></div><label class="sort-row">並び替え <select id="formation-sort"><option value="rarity">レア度順</option><option value="strokes">画数が多い順</option><option value="element">属性順</option><option value="obtained">入手順</option><option value="favorite">お気に入り</option></select></label>
   </section>
   <section id="screen-collection" class="screen content-screen">
     <div class="screen-heading"><span>03 / ARCHIVE</span><h2>CHARACTER BOOK</h2><p>出会ったキャラクターと能力を確認しよう。</p></div>
