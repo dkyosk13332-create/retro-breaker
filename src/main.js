@@ -127,7 +127,7 @@ class BreakerScene extends Phaser.Scene {
     this.score=0;this.lives=3;this.ended=false;this.launched=false;this.clearComplete=false;
     this.paddleY=470;
     this.balls=[];this.powerups=[];this.paddleHits=0;this.pierceHits=0;
-    this.scoreBoostUntil=0;this.paddleBoostUntil=0;this.paddleBaseWidth=78;
+    this.paddleBoostUntil=0;this.paddleBaseWidth=78;
     this.cameras.main.setBackgroundColor("#151a2d");
     this.drawBackground();
     this.physics.world.setBounds(0,0,WIDTH,HEIGHT);
@@ -275,7 +275,7 @@ class BreakerScene extends Phaser.Scene {
     const bx=brick.x,by=brick.y,type=brick.type;
     brick.destroy();
     if(type==="powerup")this.dropPowerup(bx,by);
-    this.score+=Math.round(100*this.scoreMultiplier*(this.time.now<this.scoreBoostUntil?2:1));
+    this.score+=Math.round(100*this.scoreMultiplier);
     if(type==="bomb"&&!fromExplosion)this.explodeAt(bx,by,58,2);
     if(this.blastPower>0){
       const radius=Math.min(95,24+this.blastPower*2);
@@ -305,7 +305,15 @@ class BreakerScene extends Phaser.Scene {
       this.balls.forEach(ball=>ball.pierceUntil=this.time.now+10000);
       this.showStatus("PIERCE! 10 SECONDS");
     }else if(type==="double"){
-      this.scoreBoostUntil=this.time.now+15000;this.showStatus("SCORE x2! 15 SECONDS");
+      const originals=this.balls.filter(ball=>ball.active).slice();
+      originals.forEach(source=>{
+        if(this.balls.length>=8)return;
+        const clone=this.createBall(source.x+5,source.y,true);
+        clone.body.setVelocity(-source.body.velocity.x,source.body.velocity.y);
+        clone.pierceUntil=source.pierceUntil||0;
+        clone.pierceRemaining=source.pierceRemaining||0;
+      });
+      this.showStatus("BALL x2!");
     }else if(type==="multiball"){
       const source=this.ball&&this.ball.active?this.ball:this.balls[0];
       if(source){for(let i=0;i<2&&this.balls.length<6;i++){const clone=this.createBall(source.x,source.y,true);const v=source.body.velocity;clone.body.setVelocity(v.x*(i===0?-.85:.85),v.y);clone.pierceUntil=source.pierceUntil||0;}}
