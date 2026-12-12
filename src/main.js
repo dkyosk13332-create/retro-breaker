@@ -307,7 +307,7 @@ class BreakerScene extends Phaser.Scene {
       else if(this.stageNumber>=2 && seed===9) type="iron";
       const hp=type==="iron"?999999:baseHp;
       const effectColors={multiball:0xf7d66a,double:0xf08a3c,life:0xf07878,pierce:0x78e6f0,paddle:0xb69cff,none:0xffffff};
-      const color=type==="powerup"?effectColors[powerType]:type==="bomb"?0xf07878:type==="element"?0xb69cff:type==="iron"?0x8c96a8:0xffffff;
+      const color=type==="powerup"?effectColors[powerType]:type==="bomb"?0xf07878:type==="element"?0xb69cff:type==="iron"?0x8c96a8:type==="normal"&&hp>1?0x8c542b:0xffffff;
       const brick=this.add.rectangle(x,y,brickW,brickH,color);
       brick.setStrokeStyle(type==="normal"?2:3,type==="powerup"?0x9cf5ff:type==="bomb"?0xffd1d1:type==="element"?0xe1d5ff:type==="iron"?0x596273:0xf7d66a,.95);
       brick.hp=hp;brick.maxHp=hp;brick.type=type;brick.powerType=powerType;brick.isBoss=this.stageNumber%10===0&&row<2;
@@ -393,8 +393,17 @@ class BreakerScene extends Phaser.Scene {
     if(!brick.active||this.ended||brick.type==="iron")return;
     brick.hp-=amount;
     if(brick.hp<=0){this.breakBrick(brick,fromExplosion);return;}
-    brick.setAlpha(.45+.55*(brick.hp/brick.maxHp));
-    brick.setFillStyle(brick.type==="iron"?0x8c96a8:brick.type==="element"?0xb69cff:0xf7d66a);
+    brick.setAlpha(1);
+    if(brick.type==="normal"&&brick.maxHp>1){
+      const progress=1-(brick.hp/brick.maxHp);
+      const start={r:140,g:84,b:43},end={r:224,g:183,b:122};
+      const r=Math.round(start.r+(end.r-start.r)*progress);
+      const g=Math.round(start.g+(end.g-start.g)*progress);
+      const b=Math.round(start.b+(end.b-start.b)*progress);
+      brick.setFillStyle((r<<16)|(g<<8)|b);
+    }else{
+      brick.setFillStyle(brick.type==="iron"?0x8c96a8:brick.type==="element"?0xb69cff:0xf7d66a);
+    }
   }
   explodeAt(x,y,radius,damage){
     this.add.circle(x,y,radius,0xff8b70,.16).setStrokeStyle(2,0xffb09b,.8);
