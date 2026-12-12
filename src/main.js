@@ -300,18 +300,21 @@ class BreakerScene extends Phaser.Scene {
       const x=startX+col*(brickW+gapX),y=58+row*(brickH+gapY);
       const baseHp=this.stageNumber%10===0 ? (row<2?5:3) : (this.stageNumber<3?1:1+Math.floor((this.stageNumber-1)/12)+(row%3===0?1:0));
       let type="normal";
+      let powerType=null;
       const seed=(row*11+col*7+this.stageNumber*3)%19;
-      if(this.stageNumber>=1 && (seed===0 || seed===7)) type="powerup";
+      if(this.stageNumber>=1 && (seed===0 || seed===7)) {type="powerup";const effects=["multiball","double","life","pierce","paddle","none"];powerType=effects[(row*3+col*5+this.stageNumber)%effects.length];}
       else if(this.stageNumber>=5 && seed===6) type="element";
       else if(this.stageNumber>=2 && seed===9) type="iron";
       const hp=type==="iron"?999999:baseHp;
-      const color=type==="powerup"?0x78e6d0:type==="bomb"?0xf07878:type==="element"?0xb69cff:type==="iron"?0x8c96a8:colors[(row+this.stageNumber-1)%colors.length];
+      const effectColors={multiball:0xf7d66a,double:0xf08a3c,life:0xf07878,pierce:0x78e6f0,paddle:0xb69cff,none:0xffffff};
+      const color=type==="powerup"?effectColors[powerType]:type==="bomb"?0xf07878:type==="element"?0xb69cff:type==="iron"?0x8c96a8:0xffffff;
       const brick=this.add.rectangle(x,y,brickW,brickH,color);
       brick.setStrokeStyle(type==="normal"?2:3,type==="powerup"?0x9cf5ff:type==="bomb"?0xffd1d1:type==="element"?0xe1d5ff:0xf7d66a,.95);
-      brick.hp=hp;brick.maxHp=hp;brick.type=type;brick.isBoss=this.stageNumber%10===0&&row<2;
+      brick.hp=hp;brick.maxHp=hp;brick.type=type;brick.powerType=powerType;brick.isBoss=this.stageNumber%10===0&&row<2;
       this.physics.add.existing(brick,true);this.bricks.add(brick);this.totalBricks++;
-      const label=type==="powerup"?"＋":type==="element"?"E":type==="iron"?"◆":hp>1?String(hp):"";
-      if(label)this.add.text(x,y,label,{fontFamily:"monospace",fontSize:"10px",fontStyle:"bold",color:"#171a2b"}).setOrigin(.5).setDepth(2);
+      const effectMarks={multiball:"+",double:"×2",life:"+1",pierce:"P",paddle:"↔",none:"－"};
+      const label=type==="powerup"?effectMarks[powerType]:type==="element"?"E":type==="iron"?"◆":hp>1?String(hp):"·";
+      if(label)this.add.text(x,y,label,{fontFamily:"monospace",fontSize:type==="powerup"&&powerType==="double"?"9px":"10px",fontStyle:"bold",color:"#171a2b"}).setOrigin(.5).setDepth(2);
     }
   }
   movePaddle(x){
@@ -381,9 +384,9 @@ class BreakerScene extends Phaser.Scene {
   }
   breakBrick(brick,fromExplosion=false){
     if(!brick.active||this.ended)return;
-    const bx=brick.x,by=brick.y,type=brick.type;
+    const bx=brick.x,by=brick.y,type=brick.type,powerType=brick.powerType;
     brick.destroy();
-    if(type==="powerup")this.dropPowerup(bx,by);
+    if(type==="powerup"&&powerType!=="none")this.dropPowerup(bx,by,powerType);
     this.score+=Math.round(100*this.scoreMultiplier);
     if(this.blastPower>0){
       const radius=Math.min(95,24+this.blastPower*2);
@@ -394,11 +397,9 @@ class BreakerScene extends Phaser.Scene {
     this.updateHud();
     if(this.bricks.countActive()===0)this.stageClear();
   }
-  dropPowerup(x,y){
-    const types=["pierce","double","multiball","life","paddle"];
-    const type=types[Math.floor(Math.random()*types.length)];
-    const colors={pierce:0x78e6d0,double:0xf7d66a,multiball:0x78a9f5,life:0xf07878,paddle:0xb69cff};
-    const labels={pierce:"P",double:"×2",multiball:"+",life:"♥",paddle:"↔"};
+  dropPowerup(x,y,type){
+    const colors={pierce:0x78e6f0,double:0xf08a3c,multiball:0xf7d66a,life:0xf07878,paddle:0xb69cff};
+    const labels={pierce:"P",double:"×2",multiball:"+",life:"+1",paddle:"↔"};
     const item=this.add.rectangle(x,y,22,18,colors[type]).setStrokeStyle(2,0xffffff,.9);
     this.physics.add.existing(item);
     item.body.setAllowGravity(false);item.body.setVelocity(0,105);item.body.setCollideWorldBounds(false);
@@ -410,8 +411,8 @@ class BreakerScene extends Phaser.Scene {
     if(!item.active||this.ended)return;
     const type=item.powerType;item.label.destroy();item.destroy();this.powerups=this.powerups.filter(p=>p.active);
     if(type==="pierce"){
-      this.balls.forEach(ball=>ball.pierceUntil=this.time.now+10000);
-      this.showStatus("PIERCE! 10 SECONDS");
+      this.balls.forEach(ball=>ball.pierceUntil=this.time.now+5000);
+      this.showStatus("PIERCE! 5 SECONDS");
     }else if(type==="double"){
       const originals=this.balls.filter(ball=>ball.active).slice();
       originals.forEach(source=>{
@@ -429,7 +430,7 @@ class BreakerScene extends Phaser.Scene {
     }else if(type==="life"){
       this.lives=Math.min(9,this.lives+1);this.updateHud();this.showStatus("1 UP!");
     }else if(type==="paddle"){
-      this.paddleBoostUntil=this.time.now+12000;this.paddle.setSize(116,12);this.paddle.body.setSize(116,12,true);this.paddle.body.updateFromGameObject();this.showStatus("WIDE PADDLE! 12 SECONDS");
+      this.paddleBoostUntil=0;this.paddle.setSize(116,12);this.paddle.body.setSize(116,12,true);this.paddle.body.updateFromGameObject();this.showStatus("WIDE PADDLE! PERMANENT");
     }
   }
   stageClear(){
