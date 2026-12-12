@@ -25,14 +25,15 @@ function loadSave() {
   try {
     const saved = JSON.parse(localStorage.getItem(SAVE_KEY) || "{}");
     return {
-      coins: Number.isFinite(saved.coins) ? saved.coins : 0,
+      coins: (Number.isFinite(saved.coins) ? saved.coins : 0) + (saved.testStarterCoinsGranted ? 0 : 5000),
+      testStarterCoinsGranted: true,
       cleared: Array.isArray(saved.cleared) ? saved.cleared : [],
       owned: Array.isArray(saved.owned) ? saved.owned : ["A","あ","い","B","7"],
       favorites: Array.isArray(saved.favorites) ? saved.favorites : [],
       equipped: Array.isArray(saved.equipped) ? saved.equipped.slice(0,5) : ["A","あ","い","B","7"]
     };
   } catch (_) {
-    return {coins:0,cleared:[],owned:["A","あ","い","B","7"],favorites:[],equipped:["A","あ","い","B","7"]};
+    return {coins:5000,testStarterCoinsGranted:true,cleared:[],owned:["A","あ","い","B","7"],favorites:[],equipped:["A","あ","い","B","7"]};
   }
 }
 const saveData = loadSave();
