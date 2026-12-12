@@ -18,6 +18,12 @@ class BreakerScene extends Phaser.Scene {
   }
 
   create() {
+    // Reset the run state whenever the scene is restarted.
+    this.score = 0;
+    this.lives = 3;
+    this.launched = false;
+    this.ended = false;
+
     this.cameras.main.setBackgroundColor("#151a2d");
     this.drawBackground();
     this.physics.world.setBounds(0, 0, WIDTH, HEIGHT);
