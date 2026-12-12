@@ -172,6 +172,12 @@ class BreakerScene extends Phaser.Scene {
   showStatus(message) {
     hud.status.textContent = message;
   }
+
+  update() {
+    if (this.launched && !this.ended && this.ball.y > HEIGHT + 12) {
+      this.loseLife();
+    }
+  }
 }
 
 new Phaser.Game({
