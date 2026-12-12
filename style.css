@@ -7,7 +7,7 @@ body{min-height:100svh;background:radial-gradient(ellipse at top,#252b49 0%,#101
 .brand span{color:#78e6d0}.subtitle{margin-top:5px;font-size:10px;letter-spacing:.2em;color:#aab2d1}
 .game-layout{display:flex;align-items:center;justify-content:center;gap:16px}
 .game-frame{width:min(100%,calc((100svh - 155px)*360/560));max-width:360px;flex:0 1 360px;aspect-ratio:360/560;border:3px solid #596184;border-radius:8px;overflow:hidden;box-shadow:0 0 0 4px #202743,0 12px 34px #0009;background:#151a2d}
-#game,#game canvas{display:block;width:100%;height:100%}
+#game,#game canvas{display:block;width:100%;height:100%;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .side-panel{width:170px;display:flex;flex-direction:column;gap:10px}
 .stat-card,.help-card{border:1px solid #454d70;border-radius:7px;background:#1b2138;padding:11px 12px;box-shadow:inset 0 0 14px #090d1b66}
 .stat-label{display:block;color:#9da8cb;font-size:10px;letter-spacing:.16em;margin-bottom:5px}
