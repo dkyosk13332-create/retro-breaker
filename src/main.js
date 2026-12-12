@@ -49,7 +49,9 @@ const ui = {
   characterInfo:document.getElementById("character-info"),
   summon:document.getElementById("summon"),
   summonTen:document.getElementById("summon-ten"),
-  stageStart:document.getElementById("stage-start")
+  stageStart:document.getElementById("stage-start"),
+  gachaResult:document.getElementById("gacha-result"),
+  collection:document.getElementById("collection-list")
 };
 
 function persist() {
@@ -90,6 +92,7 @@ function renderMeta() {
     label.appendChild(select); ui.roster.appendChild(label);
   }
   ui.characterInfo.textContent=saveData.equipped.map(id=>character(id).name+"："+character(id).desc).join(" ／ ");
+  renderCollection();
 }
 function summon(count) {
   const cost=count===10?900:100;
@@ -109,7 +112,7 @@ function summon(count) {
     saveData.owned.push(pick.id);
   }
   persist(); renderMeta();
-  ui.status.textContent="GET! "+obtained.join(" / ");
+  ui.gachaResult.textContent="GET! "+obtained.join(" / ");
 }
 ui.summon.addEventListener("click",()=>summon(1));
 ui.summonTen.addEventListener("click",()=>summon(10));
