@@ -187,11 +187,21 @@ class BreakerScene extends Phaser.Scene {
     for(let row=0;row<rows;row++)for(let col=0;col<cols;col++){
       if((row+col+this.stageNumber)%13===0&&this.stageNumber>2)continue;
       const x=startX+col*(brickW+gapX),y=58+row*(brickH+gapY);
-      const hp= this.stageNumber%10===0 ? (row<2?5:3) : (this.stageNumber<3?1:1+Math.floor((this.stageNumber-1)/12)+(row%3===0?1:0));
-      const brick=this.add.rectangle(x,y,brickW,brickH,colors[(row+this.stageNumber-1)%colors.length]);
-      brick.setStrokeStyle(2,0x202743,.9);brick.hp=hp;brick.maxHp=hp;brick.isBoss=this.stageNumber%10===0&&row<2;
+      const baseHp=this.stageNumber%10===0 ? (row<2?5:3) : (this.stageNumber<3?1:1+Math.floor((this.stageNumber-1)/12)+(row%3===0?1:0));
+      let type="normal";
+      const seed=(row*11+col*7+this.stageNumber*3)%19;
+      if(this.stageNumber>=3 && seed===0) type="pierce";
+      else if(this.stageNumber>=4 && seed===3) type="bomb";
+      else if(this.stageNumber>=5 && seed===6) type="element";
+      else if(this.stageNumber>=2 && seed===9) type="armored";
+      const hp=type==="armored"?Math.max(3,baseHp+2):baseHp;
+      const color=type==="pierce"?0x78e6d0:type==="bomb"?0xf07878:type==="element"?0xb69cff:type==="armored"?0x8c96a8:colors[(row+this.stageNumber-1)%colors.length];
+      const brick=this.add.rectangle(x,y,brickW,brickH,color);
+      brick.setStrokeStyle(type==="normal"?2:3,type==="pierce"?0x9cf5ff:type==="bomb"?0xffd1d1:type==="element"?0xe1d5ff:0xf7d66a,.95);
+      brick.hp=hp;brick.maxHp=hp;brick.type=type;brick.isBoss=this.stageNumber%10===0&&row<2;
       this.physics.add.existing(brick,true);this.bricks.add(brick);this.totalBricks++;
-      if(hp>1)this.add.text(x,y,String(hp),{fontFamily:"monospace",fontSize:"10px",fontStyle:"bold",color:"#171a2b"}).setOrigin(.5).setDepth(2);
+      const label=type==="pierce"?"P":type==="bomb"?"B":type==="element"?"E":type==="armored"?"◆":hp>1?String(hp):"";
+      if(label)this.add.text(x,y,label,{fontFamily:"monospace",fontSize:"10px",fontStyle:"bold",color:"#171a2b"}).setOrigin(.5).setDepth(2);
     }
   }
   movePaddle(x){
@@ -223,38 +233,56 @@ class BreakerScene extends Phaser.Scene {
   }
   hitBrick(ball,brick){
     if(!brick.active||this.ended)return;
-    if(this.waterPower>0&&ball.pierceRemaining>0){
-      ball.pierceRemaining--;
-      ball.body.setVelocity(ball.body.velocity.x,-ball.body.velocity.y);
+    const now=this.time.now;
+    if(ball.lastBrick===brick&&now-(ball.lastBrickAt||0)<180)return;
+    ball.lastBrick=brick;ball.lastBrickAt=now;
+    const piercing=this.waterPower>0&&ball.pierceRemaining>0;
+    if(brick.type==="pierce"&&!piercing){
+      this.showStatus("NEED WATER / PIERCE!");
+      return;
     }
-    brick.hp-=1;
-    if(this.firePower>0){
+    if(piercing){
+      ball.pierceRemaining--;
+      const vx=ball.body.velocity.x,vy=ball.body.velocity.y;
+      this.time.delayedCall(1,()=>{
+        if(ball.active){ball.body.setVelocity(vx,vy);ball.x+=vx*.025;ball.y+=vy*.025;}
+      });
+    }
+    if(brick.type==="element"&&this.firePower===0&&this.waterPower===0&&this.blastPower===0){
+      this.showStatus("ELEMENT BLOCK: USE AN ELEMENT!");
+      return;
+    }
+    this.damageBrick(brick,1);
+    if(this.firePower>0&&brick.active){
       for(let tick=1;tick<=this.firePower;tick++){
-        this.time.delayedCall(tick*350,()=>{
-          if(!brick.active||this.ended)return;
-          brick.hp-=1;
-          if(brick.hp<=0)this.breakBrick(brick);
-          else brick.setAlpha(.55+.45*(brick.hp/brick.maxHp));
-        });
+        this.time.delayedCall(tick*350,()=>{if(brick.active&&!this.ended)this.damageBrick(brick,1);});
       }
     }
+    if(brick.type==="bomb"&&brick.active===false)this.explodeAt(brick.x,brick.y,58,2);
+  }
+  damageBrick(brick,amount){
+    if(!brick.active||this.ended)return;
+    brick.hp-=amount;
     if(brick.hp<=0){this.breakBrick(brick);return;}
-    brick.setAlpha(.55+.45*(brick.hp/brick.maxHp));
-    brick.setFillStyle(0xf7d66a);
+    brick.setAlpha(.45+.55*(brick.hp/brick.maxHp));
+    brick.setFillStyle(brick.type==="armored"?0x8c96a8:brick.type==="element"?0xb69cff:0xf7d66a);
+  }
+  explodeAt(x,y,radius,damage){
+    this.add.circle(x,y,radius,0xff8b70,.16).setStrokeStyle(2,0xffb09b,.8);
+    this.bricks.getChildren().slice().forEach(other=>{
+      if(other.active&&Phaser.Math.Distance.Between(x,y,other.x,other.y)<=radius)this.damageBrick(other,damage);
+    });
   }
   breakBrick(brick){
     if(!brick.active||this.ended)return;
-    const bx=brick.x,by=brick.y;
+    const bx=brick.x,by=brick.y,type=brick.type;
     brick.destroy();
     this.score+=Math.round(100*this.scoreMultiplier);
+    if(type==="bomb")this.explodeAt(bx,by,58,2);
     if(this.blastPower>0){
       const radius=Math.min(95,24+this.blastPower*2);
       this.bricks.getChildren().slice().forEach(other=>{
-        if(other.active&&Phaser.Math.Distance.Between(bx,by,other.x,other.y)<=radius){
-          other.hp-=Math.max(1,Math.floor(this.blastPower/8));
-          if(other.hp<=0){other.destroy();this.score+=Math.round(100*this.scoreMultiplier);}
-          else other.setAlpha(.65);
-        }
+        if(other.active&&Phaser.Math.Distance.Between(bx,by,other.x,other.y)<=radius)this.damageBrick(other,Math.max(1,Math.floor(this.blastPower/8)));
       });
     }
     this.updateHud();
