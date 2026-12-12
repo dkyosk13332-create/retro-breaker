@@ -258,31 +258,30 @@ class BreakerScene extends Phaser.Scene {
         this.time.delayedCall(tick*350,()=>{if(brick.active&&!this.ended)this.damageBrick(brick,1);});
       }
     }
-    if(brick.type==="bomb"&&brick.active===false)this.explodeAt(brick.x,brick.y,58,2);
   }
-  damageBrick(brick,amount){
+  damageBrick(brick,amount,fromExplosion=false){
     if(!brick.active||this.ended)return;
     brick.hp-=amount;
-    if(brick.hp<=0){this.breakBrick(brick);return;}
+    if(brick.hp<=0){this.breakBrick(brick,fromExplosion);return;}
     brick.setAlpha(.45+.55*(brick.hp/brick.maxHp));
     brick.setFillStyle(brick.type==="armored"?0x8c96a8:brick.type==="element"?0xb69cff:0xf7d66a);
   }
   explodeAt(x,y,radius,damage){
     this.add.circle(x,y,radius,0xff8b70,.16).setStrokeStyle(2,0xffb09b,.8);
     this.bricks.getChildren().slice().forEach(other=>{
-      if(other.active&&Phaser.Math.Distance.Between(x,y,other.x,other.y)<=radius)this.damageBrick(other,damage);
+      if(other.active&&Phaser.Math.Distance.Between(x,y,other.x,other.y)<=radius)this.damageBrick(other,damage,true);
     });
   }
-  breakBrick(brick){
+  breakBrick(brick,fromExplosion=false){
     if(!brick.active||this.ended)return;
     const bx=brick.x,by=brick.y,type=brick.type;
     brick.destroy();
     this.score+=Math.round(100*this.scoreMultiplier);
-    if(type==="bomb")this.explodeAt(bx,by,58,2);
+    if(type==="bomb"&&!fromExplosion)this.explodeAt(bx,by,58,2);
     if(this.blastPower>0){
       const radius=Math.min(95,24+this.blastPower*2);
       this.bricks.getChildren().slice().forEach(other=>{
-        if(other.active&&Phaser.Math.Distance.Between(bx,by,other.x,other.y)<=radius)this.damageBrick(other,Math.max(1,Math.floor(this.blastPower/8)));
+        if(other.active&&Phaser.Math.Distance.Between(bx,by,other.x,other.y)<=radius)this.damageBrick(other,Math.max(1,Math.floor(this.blastPower/8)),true);
       });
     }
     this.updateHud();
