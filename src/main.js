@@ -114,7 +114,8 @@ function renderFormationEffects(){
   const fire=chars.filter(c=>c.element==="fire").length;
   const water=chars.filter(c=>c.element==="water").length;
   const wood=chars.filter(c=>c.element==="wood").length;
-  const blast=chars.filter(c=>c.element==="blast").reduce((n,c)=>n+c.strokes,0);
+  const hasBlast=chars.some(c=>c.element==="blast");
+  const blast=hasBlast?chars.reduce((n,c)=>n+c.strokes,0):0;
   const score=chars.filter(c=>c.element==="score").reduce((m,c)=>m*(1+Number(c.id)/10),1);
   const effects=[];
   if(fire)effects.push("🔥 火属性：追加ダメージ +"+fire);
@@ -310,7 +311,8 @@ class BreakerScene extends Phaser.Scene {
     this.firePower=chars.filter(c=>c.element==="fire").length;
     this.waterPower=chars.filter(c=>c.element==="water").length;
     this.woodPower=chars.filter(c=>c.element==="wood").length;
-    this.blastPower=chars.filter(c=>c.element==="blast").reduce((n,c)=>n+c.strokes,0);
+    this.hasBlast=chars.some(c=>c.element==="blast");
+    this.blastPower=this.hasBlast?chars.reduce((n,c)=>n+c.strokes,0):0;
     this.scoreMultiplier=chars.filter(c=>c.element==="score").reduce((m,c)=>m*(1+Number(c.id)/10),1);
     this.scoreMultiplier=Math.max(1,this.scoreMultiplier);
     if(this.balls)this.balls.forEach(ball=>ball.pierceRemaining=this.waterPower);
