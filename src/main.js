@@ -115,6 +115,8 @@ function renderCollection(){
         persist();
         if(gameScene)gameScene.refreshAbilities();
       });
+      const favButton=card.querySelector(".fav-toggle");
+      favButton.addEventListener("click",e=>{e.stopPropagation();toggleFavorite(c.id);});
       card.addEventListener("contextmenu",e=>{e.preventDefault();toggleFavorite(c.id);});
       container.appendChild(card);
     });
