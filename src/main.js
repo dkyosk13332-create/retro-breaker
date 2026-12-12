@@ -312,7 +312,7 @@ class BreakerScene extends Phaser.Scene {
       brick.setStrokeStyle(type==="normal"?2:3,type==="powerup"?0x9cf5ff:type==="bomb"?0xffd1d1:type==="element"?0xe1d5ff:0xf7d66a,.95);
       brick.hp=hp;brick.maxHp=hp;brick.type=type;brick.powerType=powerType;brick.isBoss=this.stageNumber%10===0&&row<2;
       this.physics.add.existing(brick,true);this.bricks.add(brick);this.totalBricks++;
-      const effectMarks={multiball:"+",double:"×2",life:"+1",pierce:"P",paddle:"↔",none:"－"};
+      const effectMarks={multiball:"+",double:"×2",life:"+1",pierce:"P",paddle:"↔",none:""};
       const label=type==="powerup"?effectMarks[powerType]:type==="element"?"E":type==="iron"?"◆":hp>1?String(hp):"·";
       if(label)this.add.text(x,y,label,{fontFamily:"monospace",fontSize:type==="powerup"&&powerType==="double"?"9px":"10px",fontStyle:"bold",color:"#171a2b"}).setOrigin(.5).setDepth(2);
     }
