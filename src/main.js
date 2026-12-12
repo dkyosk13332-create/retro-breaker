@@ -52,6 +52,7 @@ const ui = {
   coins:document.getElementById("coins"),
   roster:document.getElementById("roster"),
   characterInfo:document.getElementById("character-info"),
+  formationEffects:document.getElementById("formation-effects"),
   summon:document.getElementById("summon"),
   summonTen:document.getElementById("summon-ten"),
   stageStart:document.getElementById("stage-start"),
@@ -90,7 +91,24 @@ function renderMeta() {
     ui.roster.appendChild(button);
   }
   ui.characterInfo.textContent="変更するスロットを選び、下のキャラクターをタップ！";
+  renderFormationEffects();
   renderCollection();
+}
+function renderFormationEffects(){
+  if(!ui.formationEffects)return;
+  const chars=equippedCharacters();
+  const fire=chars.filter(c=>c.element==="fire").length;
+  const water=chars.filter(c=>c.element==="water").length;
+  const wood=chars.filter(c=>c.element==="wood").length;
+  const blast=chars.filter(c=>c.element==="blast").reduce((n,c)=>n+c.strokes,0);
+  const score=chars.filter(c=>c.element==="score").reduce((m,c)=>m*(1+Number(c.id)/10),1);
+  const effects=[];
+  if(fire)effects.push("🔥 火属性：追加ダメージ +"+fire);
+  if(water)effects.push("💧 水属性：貫通ブロック数 +"+water);
+  if(wood)effects.push("🌳 木属性：パドル反射 "+Math.max(1,11-wood)+"回ごとに分裂（装備 "+wood+"体）");
+  if(blast)effects.push("💥 爆発属性：周囲ダメージ（画数合計 "+blast+"）");
+  if(score>1)effects.push("⭐ スコア倍率："+score.toFixed(2).replace(/0+$/,"").replace(/\\.$/,"")+"倍");
+  ui.formationEffects.innerHTML="<strong>発動中のチーム効果</strong>"+(effects.length?effects.map(e=>"<p>"+e+"</p>").join(""):"<p>現在、特殊効果はありません。</p>");
 }
 function renderCollection(){
   const sorters={
@@ -113,6 +131,11 @@ function renderCollection(){
       card.disabled=!owned&&!selectable;
       card.addEventListener("click",()=>{
         if(!owned)return;
+        const alreadyAt=saveData.equipped.findIndex((id,index)=>id===c.id&&index!==activeFormationSlot);
+        if(alreadyAt!==-1){
+          ui.characterInfo.textContent=c.name+" はすでに SLOT "+(alreadyAt+1)+" に編成中！同じキャラは重複できないよ。";
+          return;
+        }
         saveData.equipped[activeFormationSlot]=c.id;
         persist();
         if(gameScene)gameScene.refreshAbilities();
@@ -147,7 +170,7 @@ function summon(count) {
   if(gachaMode==="unowned")pool=pool.filter(c=>!saveData.owned.includes(c.id));
   if(pool.length===0){ui.gachaResult.textContent="対象キャラクターは全員入手済み！";return;}
   saveData.coins-=cost;
-  const obtained=[],duplicates=[];
+  const results=[],duplicates=[];
   for(let i=0;i<count;i++){
     let candidates=pool;
     if(gachaMode==="normal"){
@@ -157,8 +180,10 @@ function summon(count) {
       if(tier.length)candidates=tier;
     }
     const pick=candidates[Math.floor(Math.random()*candidates.length)];
-    if(saveData.owned.includes(pick.id)){duplicates.push(pick.id);saveData.coins+=20;}
-    else{saveData.owned.push(pick.id);obtained.push(pick.id);}
+    const isNew=!saveData.owned.includes(pick.id);
+    results.push({id:pick.id,isNew});
+    if(!isNew){duplicates.push(pick.id);saveData.coins+=20;}
+    else{saveData.owned.push(pick.id);}
     if(gachaMode==="unowned")pool=pool.filter(c=>c.id!==pick.id);
     if(pool.length===0)break;
   }
@@ -166,18 +191,19 @@ function summon(count) {
   ui.gachaResult.innerHTML="";
   const heading=document.createElement("div");
   heading.className="gacha-result-heading";
-  heading.textContent=obtained.length?"NEW CHARACTER!":"GACHA RESULT";
+  heading.textContent="GACHA RESULT";
   ui.gachaResult.appendChild(heading);
-  if(obtained.length){
+  if(results.length){
     const cards=document.createElement("div");
     cards.className="gacha-result-cards";
-    obtained.forEach(id=>{
-      const c=character(id);
+    results.forEach(result=>{
+      const c=character(result.id);
       const card=document.createElement("div");
       card.className="gacha-result-card";
       const badge=document.createElement("span");
       badge.className="new-badge";
-      badge.textContent="NEW";
+      badge.textContent=result.isNew?"NEW":"DUPLICATE";
+      if(!result.isNew)badge.classList.add("duplicate-badge");
       const rarity=document.createElement("small");
       rarity.textContent="★".repeat(c.rarity)+"  "+c.rarity+" STAR";
       const name=document.createElement("strong");
@@ -193,7 +219,7 @@ function summon(count) {
   } else {
     const empty=document.createElement("p");
     empty.className="gacha-result-empty";
-    empty.textContent="新しいキャラクターはいなかったよ。もう一度チャレンジ！";
+    empty.textContent="獲得結果はありませんでした。";
     ui.gachaResult.appendChild(empty);
   }
   if(duplicates.length){
