@@ -165,6 +165,7 @@ class BreakerScene extends Phaser.Scene {
     this.blastPower=chars.filter(c=>c.element==="blast").reduce((n,c)=>n+c.strokes,0);
     this.scoreMultiplier=chars.filter(c=>c.element==="score").reduce((m,c)=>m*(1+Number(c.id)/10),1);
     this.scoreMultiplier=Math.max(1,this.scoreMultiplier);
+    if(this.balls)this.balls.forEach(ball=>ball.pierceRemaining=this.waterPower);
   }
   createBall(x,y,extra){
     const ball=this.add.circle(x,y,7,extra?0x9cf5ff:0xffe28a);
@@ -175,7 +176,7 @@ class BreakerScene extends Phaser.Scene {
     this.physics.add.collider(ball,this.bricks,this.hitBrick,null,this);
     ball.pierceRemaining=this.waterPower||0;
     this.balls.push(ball);
-    if(!this.ball)this.ball=ball;
+    if(!this.ball||!this.ball.active)this.ball=ball;
     return ball;
   }
   makeBricks(){
