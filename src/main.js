@@ -344,37 +344,15 @@ class BreakerScene extends Phaser.Scene {
       const seed=(row*11+col*7+this.stageNumber*3)%19;
       if(Object.prototype.hasOwnProperty.call(guaranteedPowerups,cellIndex)){type="powerup";powerType=guaranteedPowerups[cellIndex];}
       else if(this.stageNumber>=4 && (seed===0 || seed===7)){type="powerup";const effects=["multiball","double","life","pierce","paddle","none"];powerType=effects[(row*3+col*5+this.stageNumber)%effects.length];}
-      else if(cellIndex===10 || (this.stageNumber>=5 && seed===6)) type="element";
       else if(cellIndex===17 || (this.stageNumber>=2 && seed===9)) type="iron";
       const hp=type==="iron"?999999:(cellIndex===5 || (this.stageNumber>=4 && seed===3))?Math.max(2,baseHp):baseHp;
       const effectColors={multiball:0xf7d66a,double:0xf08a3c,life:0xf07878,pierce:0x78e6f0,paddle:0xb69cff,none:0xffffff};
       const color=type==="powerup"?effectColors[powerType]:type==="bomb"?0xf07878:type==="element"?0xb69cff:type==="iron"?0x8c96a8:type==="normal"&&hp>1?0x8c542b:0xffffff;
       const brick=this.add.rectangle(x,y,brickW,brickH,color);
-      brick.setStrokeStyle(type==="normal"?2:3,type==="powerup"?0x9cf5ff:type==="bomb"?0xffd1d1:type==="element"?0xe1d5ff:type==="iron"?0x596273:0xf7d66a,.95);
       brick.hp=hp;brick.maxHp=hp;brick.type=type;brick.powerType=powerType;brick.isBoss=this.stageNumber%10===0&&row<2;
       this.physics.add.existing(brick,true);this.bricks.add(brick);this.totalBricks++;
-      if(type==="iron"){
-        const spikes=this.add.graphics();
-        spikes.fillStyle(0x9aa5b7,1);
-        spikes.lineStyle(1,0x424b5b,1);
-        for(let i=0;i<5;i++){
-          const sx=x-16+i*8;
-          spikes.fillTriangle(sx-3,y-8,sx+3,y-8,sx,y-13);
-          spikes.strokeTriangle(sx-3,y-8,sx+3,y-8,sx,y-13);
-          spikes.fillTriangle(sx-3,y+8,sx+3,y+8,sx,y+13);
-          spikes.strokeTriangle(sx-3,y+8,sx+3,y+8,sx,y+13);
-        }
-        for(let i=0;i<2;i++){
-          const sy=y-4+i*8;
-          spikes.fillTriangle(x-20,sy-3,x-20,sy+3,x-25,sy);
-          spikes.strokeTriangle(x-20,sy-3,x-20,sy+3,x-25,sy);
-          spikes.fillTriangle(x+20,sy-3,x+20,sy+3,x+25,sy);
-          spikes.strokeTriangle(x+20,sy-3,x+20,sy+3,x+25,sy);
-        }
-        spikes.setDepth(1);
-      }
       const effectMarks={multiball:"+",double:"×2",life:"+1",pierce:"P",paddle:"↔",none:""};
-      const label=type==="powerup"?effectMarks[powerType]:type==="element"?"E":type==="iron"?"◆":hp>1?String(hp):"·";
+      const label=type==="powerup"?effectMarks[powerType]:type==="iron"?"◆":hp>1?String(hp):"";
       if(label)this.add.text(x,y,label,{fontFamily:"monospace",fontSize:type==="powerup"&&powerType==="double"?"9px":"10px",fontStyle:"bold",color:"#171a2b"}).setOrigin(.5).setDepth(2);
     }
   }
@@ -418,10 +396,6 @@ class BreakerScene extends Phaser.Scene {
       this.time.delayedCall(1,()=>{
         if(ball.active){ball.body.setVelocity(vx,vy);ball.x+=vx*.025;ball.y+=vy*.025;}
       });
-    }
-    if(brick.type==="element"&&this.firePower===0&&this.waterPower===0&&this.blastPower===0){
-      this.showStatus("ELEMENT BLOCK: USE AN ELEMENT!");
-      return;
     }
     this.damageBrick(brick,1);
     if(this.firePower>0&&brick.active){
