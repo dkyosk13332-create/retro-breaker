@@ -10,7 +10,7 @@ const CHARACTERS = [
   {id:"炎",name:"炎",rarity:4,strokes:8,element:"fire",desc:"強い火属性ダメージ"},
   {id:"森",name:"森",rarity:4,strokes:12,element:"wood",desc:"装備数に応じて分裂までの反射回数を短縮"},
   {id:"氷",name:"氷",rarity:4,strokes:6,element:"water",desc:"水属性の貫通能力"},
-  {id:"龍",name:"龍",rarity:5,strokes:16,element:"fire",desc:"強力な火属性ダメージ"},
+  {id:"龍",name:"龍",rarity:5,strokes:16,element:"none",desc:"特殊効果なし"},
   {id:"雷",name:"雷",rarity:5,strokes:13,element:"blast",desc:"画数に応じた周囲爆発"},
   {id:"星",name:"星",rarity:4,strokes:9,element:"blast",desc:"周囲のブロックにもダメージ"},
   {id:"7",name:"7",rarity:2,strokes:2,element:"score",desc:"スコア倍率1.7倍"},
