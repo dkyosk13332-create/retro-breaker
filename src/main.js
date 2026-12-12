@@ -11,8 +11,8 @@ const CHARACTERS = [
   {id:"森",name:"森",rarity:4,strokes:12,element:"wood",desc:"装備数に応じて分裂までの反射回数を短縮"},
   {id:"氷",name:"氷",rarity:4,strokes:6,element:"water",desc:"水属性の貫通能力"},
   {id:"龍",name:"龍",rarity:5,strokes:16,element:"none",desc:"特殊効果なし"},
-  {id:"雷",name:"雷",rarity:5,strokes:13,element:"blast",desc:""},
-  {id:"星",name:"星",rarity:4,strokes:9,element:"blast",desc:""},
+  {id:"雷",name:"雷",rarity:5,strokes:13,element:"none",desc:""},
+  {id:"星",name:"星",rarity:4,strokes:9,element:"none",desc:""},
   {id:"7",name:"7",rarity:2,strokes:2,element:"score",desc:"スコア倍率1.7倍"},
   {id:"9",name:"9",rarity:2,strokes:2,element:"score",desc:"スコア倍率1.9倍"},
   {id:"A",name:"A",rarity:1,strokes:3,element:"none",desc:"標準キャラクター"},
@@ -114,14 +114,14 @@ function renderFormationEffects(){
   const fire=chars.filter(c=>c.element==="fire").length;
   const water=chars.filter(c=>c.element==="water").length;
   const wood=chars.filter(c=>c.element==="wood").length;
-  const hasBlast=chars.some(c=>c.element==="blast");
-  const blast=hasBlast?chars.reduce((n,c)=>n+c.strokes,0):0;
+  const totalStrokes=chars.reduce((n,c)=>n+c.strokes,0);
+  const blastLevel=Math.floor(totalStrokes/40);
   const score=chars.filter(c=>c.element==="score").reduce((m,c)=>m*(1+Number(c.id)/10),1);
   const effects=[];
   if(fire)effects.push("🔥 火属性：追加ダメージ +"+fire);
   if(water)effects.push("💧 水属性：貫通ブロック数 +"+water);
   if(wood)effects.push("🌳 木属性：パドル反射 "+Math.max(1,11-wood)+"回ごとに分裂（装備 "+wood+"体）");
-  if(blast)effects.push("💥 爆発属性：周囲ダメージ（画数合計 "+blast+"）");
+  effects.push("合計画数："+totalStrokes+"画　"+(blastLevel>0?"💥 爆破：Lv."+blastLevel:"💥 爆破：未発動"));
   if(score>1)effects.push("⭐ スコア倍率："+score.toFixed(2)+"倍");
   ui.formationEffects.innerHTML="<strong>発動中のチーム効果</strong>"+(effects.length?effects.map(e=>"<p>"+e+"</p>").join(""):"<p>現在、特殊効果はありません。</p>");
 }
@@ -311,8 +311,9 @@ class BreakerScene extends Phaser.Scene {
     this.firePower=chars.filter(c=>c.element==="fire").length;
     this.waterPower=chars.filter(c=>c.element==="water").length;
     this.woodPower=chars.filter(c=>c.element==="wood").length;
-    this.hasBlast=chars.some(c=>c.element==="blast");
-    this.blastPower=this.hasBlast?chars.reduce((n,c)=>n+c.strokes,0):0;
+    const totalStrokes=chars.reduce((n,c)=>n+c.strokes,0);
+    this.blastLevel=Math.floor(totalStrokes/40);
+    this.blastPower=this.blastLevel>0?totalStrokes:0;
     this.scoreMultiplier=chars.filter(c=>c.element==="score").reduce((m,c)=>m*(1+Number(c.id)/10),1);
     this.scoreMultiplier=Math.max(1,this.scoreMultiplier);
     if(this.balls)this.balls.forEach(ball=>ball.pierceRemaining=this.waterPower);
