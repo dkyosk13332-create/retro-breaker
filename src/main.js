@@ -192,16 +192,15 @@ class BreakerScene extends Phaser.Scene {
       let type="normal";
       const seed=(row*11+col*7+this.stageNumber*3)%19;
       if(this.stageNumber>=3 && seed===0) type="powerup";
-      else if(this.stageNumber>=4 && seed===3) type="bomb";
       else if(this.stageNumber>=5 && seed===6) type="element";
-      else if(this.stageNumber>=2 && seed===9) type="armored";
-      const hp=type==="armored"?Math.max(3,baseHp+2):baseHp;
-      const color=type==="powerup"?0x78e6d0:type==="bomb"?0xf07878:type==="element"?0xb69cff:type==="armored"?0x8c96a8:colors[(row+this.stageNumber-1)%colors.length];
+      else if(this.stageNumber>=2 && seed===9) type="iron";
+      const hp=type==="iron"?999999:baseHp;
+      const color=type==="powerup"?0x78e6d0:type==="bomb"?0xf07878:type==="element"?0xb69cff:type==="iron"?0x8c96a8:colors[(row+this.stageNumber-1)%colors.length];
       const brick=this.add.rectangle(x,y,brickW,brickH,color);
       brick.setStrokeStyle(type==="normal"?2:3,type==="powerup"?0x9cf5ff:type==="bomb"?0xffd1d1:type==="element"?0xe1d5ff:0xf7d66a,.95);
       brick.hp=hp;brick.maxHp=hp;brick.type=type;brick.isBoss=this.stageNumber%10===0&&row<2;
       this.physics.add.existing(brick,true);this.bricks.add(brick);this.totalBricks++;
-      const label=type==="powerup"?"＋":type==="bomb"?"B":type==="element"?"E":type==="armored"?"◆":hp>1?String(hp):"";
+      const label=type==="powerup"?"＋":type==="element"?"E":type==="iron"?"◆":hp>1?String(hp):"";
       if(label)this.add.text(x,y,label,{fontFamily:"monospace",fontSize:"10px",fontStyle:"bold",color:"#171a2b"}).setOrigin(.5).setDepth(2);
     }
   }
@@ -258,11 +257,11 @@ class BreakerScene extends Phaser.Scene {
     }
   }
   damageBrick(brick,amount,fromExplosion=false){
-    if(!brick.active||this.ended)return;
+    if(!brick.active||this.ended||brick.type==="iron")return;
     brick.hp-=amount;
     if(brick.hp<=0){this.breakBrick(brick,fromExplosion);return;}
     brick.setAlpha(.45+.55*(brick.hp/brick.maxHp));
-    brick.setFillStyle(brick.type==="armored"?0x8c96a8:brick.type==="element"?0xb69cff:0xf7d66a);
+    brick.setFillStyle(brick.type==="iron"?0x8c96a8:brick.type==="element"?0xb69cff:0xf7d66a);
   }
   explodeAt(x,y,radius,damage){
     this.add.circle(x,y,radius,0xff8b70,.16).setStrokeStyle(2,0xffb09b,.8);
@@ -276,7 +275,6 @@ class BreakerScene extends Phaser.Scene {
     brick.destroy();
     if(type==="powerup")this.dropPowerup(bx,by);
     this.score+=Math.round(100*this.scoreMultiplier);
-    if(type==="bomb"&&!fromExplosion)this.explodeAt(bx,by,58,2);
     if(this.blastPower>0){
       const radius=Math.min(95,24+this.blastPower*2);
       this.bricks.getChildren().slice().forEach(other=>{
