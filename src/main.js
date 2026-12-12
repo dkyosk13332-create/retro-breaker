@@ -1,203 +1,286 @@
 const WIDTH = 360;
 const HEIGHT = 560;
 const BALL_SPEED = 300;
+const SAVE_KEY = "retro-breaker-save-v1";
 
-const hud = {
-  score: document.getElementById("score"),
-  lives: document.getElementById("lives"),
-  status: document.getElementById("status")
+const CHARACTERS = [
+  {id:"火",name:"火",rarity:3,strokes:4,element:"fire",desc:"命中したブロックに追加ダメージ"},
+  {id:"水",name:"水",rarity:3,strokes:4,element:"water",desc:"ボールの貫通力を強化"},
+  {id:"木",name:"木",rarity:3,strokes:4,element:"wood",desc:"パドル反射10回ごとに分裂"},
+  {id:"炎",name:"炎",rarity:4,strokes:8,element:"fire",desc:"強い火属性ダメージ"},
+  {id:"森",name:"森",rarity:4,strokes:12,element:"wood",desc:"木属性の分裂能力"},
+  {id:"氷",name:"氷",rarity:4,strokes:6,element:"water",desc:"水属性の貫通能力"},
+  {id:"龍",name:"龍",rarity:5,strokes:16,element:"fire",desc:"強力な火属性ダメージ"},
+  {id:"雷",name:"雷",rarity:5,strokes:13,element:"blast",desc:"画数に応じた周囲爆発"},
+  {id:"星",name:"星",rarity:4,strokes:9,element:"blast",desc:"周囲のブロックにもダメージ"},
+  {id:"7",name:"7",rarity:2,strokes:2,element:"score",desc:"スコア倍率1.7倍"},
+  {id:"9",name:"9",rarity:2,strokes:2,element:"score",desc:"スコア倍率1.9倍"},
+  {id:"A",name:"A",rarity:1,strokes:3,element:"none",desc:"標準キャラクター"},
+  {id:"B",name:"B",rarity:1,strokes:2,element:"none",desc:"標準キャラクター"},
+  {id:"あ",name:"あ",rarity:1,strokes:3,element:"none",desc:"標準キャラクター"},
+  {id:"い",name:"い",rarity:1,strokes:2,element:"none",desc:"標準キャラクター"}
+];
+
+function loadSave() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(SAVE_KEY) || "{}");
+    return {
+      coins: Number.isFinite(saved.coins) ? saved.coins : 0,
+      cleared: Array.isArray(saved.cleared) ? saved.cleared : [],
+      owned: Array.isArray(saved.owned) ? saved.owned : ["A","あ","い","B","7"],
+      equipped: Array.isArray(saved.equipped) ? saved.equipped.slice(0,5) : ["A","あ","い","B","7"]
+    };
+  } catch (_) {
+    return {coins:0,cleared:[],owned:["A","あ","い","B","7"],equipped:["A","あ","い","B","7"]};
+  }
+}
+const saveData = loadSave();
+while (saveData.equipped.length < 5) saveData.equipped.push("A");
+let selectedStage = 1;
+let gameScene = null;
+
+const ui = {
+  score:document.getElementById("score"),
+  lives:document.getElementById("lives"),
+  status:document.getElementById("status"),
+  stage:document.getElementById("stage-select"),
+  coins:document.getElementById("coins"),
+  roster:document.getElementById("roster"),
+  characterInfo:document.getElementById("character-info"),
+  summon:document.getElementById("summon"),
+  summonTen:document.getElementById("summon-ten"),
+  stageStart:document.getElementById("stage-start")
 };
 
-class BreakerScene extends Phaser.Scene {
-  constructor() {
-    super("BreakerScene");
-    this.score = 0;
-    this.lives = 3;
-    this.launched = false;
-    this.ended = false;
+function persist() {
+  localStorage.setItem(SAVE_KEY, JSON.stringify(saveData));
+  renderMeta();
+}
+function character(id) { return CHARACTERS.find(c => c.id === id) || CHARACTERS[11]; }
+function equippedCharacters() { return saveData.equipped.map(character); }
+function hasElement(element) { return equippedCharacters().some(c => c.element === element); }
+
+function renderMeta() {
+  ui.coins.textContent = String(saveData.coins);
+  ui.stage.innerHTML = "";
+  for (let n=1;n<=50;n++) {
+    const option=document.createElement("option");
+    option.value=String(n);
+    option.textContent=n%10===0 ? "STAGE "+String(n).padStart(2,"0")+" ★BOSS" : "STAGE "+String(n).padStart(2,"0");
+    ui.stage.appendChild(option);
   }
+  ui.stage.value=String(selectedStage);
+  ui.roster.innerHTML="";
+  for (let i=0;i<5;i++) {
+    const label=document.createElement("label");
+    label.className="slot";
+    label.innerHTML='<span>SLOT '+(i+1)+'</span>';
+    const select=document.createElement("select");
+    select.setAttribute("aria-label","キャラクタースロット "+(i+1));
+    saveData.owned.map(character).sort((a,b)=>b.strokes-a.strokes).forEach(c=>{
+      const opt=document.createElement("option");
+      opt.value=c.id; opt.textContent="★".repeat(c.rarity)+" "+c.name;
+      select.appendChild(opt);
+    });
+    select.value=saveData.equipped[i];
+    select.addEventListener("change",()=>{
+      saveData.equipped[i]=select.value; persist();
+      if(gameScene) gameScene.refreshAbilities();
+    });
+    label.appendChild(select); ui.roster.appendChild(label);
+  }
+  ui.characterInfo.textContent=saveData.equipped.map(id=>character(id).name+"："+character(id).desc).join(" ／ ");
+}
+function summon(count) {
+  const cost=count===10?900:100;
+  if(saveData.coins<cost) { ui.status.textContent="コインが足りないよ！"; return; }
+  saveData.coins-=cost;
+  const pool=CHARACTERS.filter(c=>!saveData.owned.includes(c.id));
+  if(pool.length===0) { ui.status.textContent="全キャラクター獲得済み！"; saveData.coins+=cost; return; }
+  let obtained=[];
+  for(let i=0;i<count;i++) {
+    const candidates=pool.filter(c=>!obtained.includes(c.id));
+    if(!candidates.length) break;
+    const roll=Math.random();
+    const rarity=roll<0.04?5:roll<0.18?4:roll<0.48?3:roll<0.78?2:1;
+    const tier=candidates.filter(c=>c.rarity===rarity);
+    const pick=(tier.length?tier:candidates)[Math.floor(Math.random()*(tier.length?tier:candidates).length)];
+    obtained.push(pick.id);
+    saveData.owned.push(pick.id);
+  }
+  persist(); renderMeta();
+  ui.status.textContent="GET! "+obtained.join(" / ");
+}
+ui.summon.addEventListener("click",()=>summon(1));
+ui.summonTen.addEventListener("click",()=>summon(10));
+ui.stage.addEventListener("change",()=>selectedStage=Number(ui.stage.value));
+ui.stageStart.addEventListener("click",()=>{
+  if(gameScene) gameScene.scene.restart({stage:selectedStage});
+});
+renderMeta();
 
-  create() {
-    // Reset the run state whenever the scene is restarted.
-    this.score = 0;
-    this.lives = 3;
-    this.launched = false;
-    this.ended = false;
-
+class BreakerScene extends Phaser.Scene {
+  constructor(){super("BreakerScene");this.score=0;this.lives=3;this.ended=false;this.launched=false;}
+  init(data){this.stageNumber=data.stage||selectedStage;}
+  create(){
+    gameScene=this;
+    this.score=0;this.lives=3;this.ended=false;this.launched=false;
+    this.paddleY=470;
+    this.balls=[];this.paddleHits=0;this.pierceHits=0;
     this.cameras.main.setBackgroundColor("#151a2d");
     this.drawBackground();
-    this.physics.world.setBounds(0, 0, WIDTH, HEIGHT);
-    this.physics.world.setBoundsCollision(true, true, true, false);
-
-    this.paddle = this.add.rectangle(WIDTH / 2, 510, 76, 12, 0x78e6d0);
-    this.physics.add.existing(this.paddle, true);
-
-    this.ball = this.add.circle(WIDTH / 2, 494, 7, 0xffe28a);
-    this.physics.add.existing(this.ball);
-    this.ball.body.setCircle(7);
-    this.ball.body.setCollideWorldBounds(true);
-    this.ball.body.setBounce(1, 1);
-    this.ball.body.onWorldBounds = true;
-
-    this.bricks = this.physics.add.staticGroup();
+    this.physics.world.setBounds(0,0,WIDTH,HEIGHT);
+    this.physics.world.setBoundsCollision(true,true,true,false);
+    this.paddle=this.add.rectangle(WIDTH/2,this.paddleY,78,12,0x78e6d0);
+    this.physics.add.existing(this.paddle,true);
+    this.createBall(WIDTH/2,this.paddleY-16,false);
+    this.bricks=this.physics.add.staticGroup();
     this.makeBricks();
-    this.physics.add.collider(this.ball, this.paddle, this.hitPaddle, null, this);
-    this.physics.add.collider(this.ball, this.bricks, this.hitBrick, null, this);
-
-    this.physics.world.on("worldbounds", (body, up, down) => {
-      if (body === this.ball.body && down) this.loseLife();
-    });
-
-    this.input.on("pointermove", pointer => this.movePaddle(pointer.x));
-    // Move the paddle immediately on touch-down, including taps in the lower playfield.
-    this.input.on("pointerdown", pointer => {
-      this.movePaddle(pointer.x);
-      this.startOrRestart();
-    });
-    this.input.keyboard.on("keydown-LEFT", () => this.movePaddle(this.paddle.x - 24));
-    this.input.keyboard.on("keydown-RIGHT", () => this.movePaddle(this.paddle.x + 24));
-    this.input.keyboard.on("keydown-SPACE", () => this.startOrRestart());
-
-    this.ball.body.setVelocity(0, 0);
-    this.updateHud();
-    this.showStatus("TAP TO START");
-
-    this.titleTexts = [
-      this.add.text(WIDTH / 2, 285, "RETRO BREAKER", {
-        fontFamily: "monospace", fontSize: "20px", fontStyle: "bold",
-        color: "#f7d66a", stroke: "#a74465", strokeThickness: 3
-      }).setOrigin(0.5).setDepth(5),
-      this.add.text(WIDTH / 2, 312, "TAP / SPACE", {
-        fontFamily: "monospace", fontSize: "11px", color: "#c3c9df",
-        letterSpacing: 2
-      }).setOrigin(0.5).setDepth(5)
+    this.physics.add.collider(this.ball,this.paddle,this.hitPaddle,null,this);
+    this.physics.add.collider(this.ball,this.bricks,this.hitBrick,null,this);
+    this.input.on("pointermove",p=>this.movePaddle(p.x));
+    this.input.on("pointerdown",p=>{this.movePaddle(p.x);this.startOrRestart();});
+    this.input.keyboard.on("keydown-LEFT",()=>this.movePaddle(this.paddle.x-24));
+    this.input.keyboard.on("keydown-RIGHT",()=>this.movePaddle(this.paddle.x+24));
+    this.input.keyboard.on("keydown-SPACE",()=>this.startOrRestart());
+    this.updateHud();this.showStatus("STAGE "+this.stageNumber+"  •  TAP TO START");
+    this.add.text(WIDTH/2,25,this.stageNumber%10===0?"★ BOSS STAGE "+this.stageNumber:"STAGE "+this.stageNumber,{
+      fontFamily:"monospace",fontSize:"12px",fontStyle:"bold",color:"#f7d66a"
+    }).setOrigin(.5);
+    this.titleTexts=[
+      this.add.text(WIDTH/2,280,"RETRO BREAKER",{fontFamily:"monospace",fontSize:"20px",fontStyle:"bold",color:"#f7d66a",stroke:"#a74465",strokeThickness:3}).setOrigin(.5).setDepth(5),
+      this.add.text(WIDTH/2,307,"TAP / SPACE",{fontFamily:"monospace",fontSize:"11px",color:"#c3c9df",letterSpacing:2}).setOrigin(.5).setDepth(5)
     ];
+    this.refreshAbilities();
   }
-
-  drawBackground() {
-    const g = this.add.graphics();
-    g.lineStyle(1, 0x29314e, 0.55);
-    for (let x = 0; x <= WIDTH; x += 24) g.lineBetween(x, 0, x, HEIGHT);
-    for (let y = 0; y <= HEIGHT; y += 24) g.lineBetween(0, y, WIDTH, y);
-    g.lineStyle(2, 0x414b70, 0.8);
-    g.strokeRect(8, 8, WIDTH - 16, HEIGHT - 16);
+  drawBackground(){
+    const g=this.add.graphics();g.lineStyle(1,0x29314e,.55);
+    for(let x=0;x<=WIDTH;x+=24)g.lineBetween(x,0,x,HEIGHT);
+    for(let y=0;y<=HEIGHT;y+=24)g.lineBetween(0,y,WIDTH,y);
+    g.lineStyle(2,0x414b70,.8);g.strokeRect(8,8,WIDTH-16,HEIGHT-16);
   }
-
-  makeBricks() {
-    const colors = [0xf07878, 0xf7b267, 0xf7d66a, 0x78e6d0, 0x78a9f5, 0xb69cff];
-    const cols = 7, rows = 6, brickW = 42, brickH = 17, gapX = 4, gapY = 7;
-    const startX = (WIDTH - (cols * brickW + (cols - 1) * gapX)) / 2 + brickW / 2;
-    for (let row = 0; row < rows; row++) {
-      for (let col = 0; col < cols; col++) {
-        const brick = this.add.rectangle(
-          startX + col * (brickW + gapX),
-          74 + row * (brickH + gapY),
-          brickW, brickH, colors[row]
-        );
-        brick.setStrokeStyle(2, 0x202743, 0.9);
-        this.physics.add.existing(brick, true);
-        this.bricks.add(brick);
-      }
+  refreshAbilities(){
+    const chars=equippedCharacters();
+    this.firePower=chars.filter(c=>c.element==="fire").length;
+    this.waterPower=chars.filter(c=>c.element==="water").length;
+    this.woodPower=chars.filter(c=>c.element==="wood").length;
+    this.blastPower=chars.filter(c=>c.element==="blast").reduce((n,c)=>n+c.strokes,0);
+    this.scoreMultiplier=chars.filter(c=>c.element==="score").reduce((m,c)=>m*(1+Number(c.id)/10),1);
+    this.scoreMultiplier=Math.max(1,this.scoreMultiplier);
+  }
+  createBall(x,y,extra){
+    const ball=this.add.circle(x,y,7,extra?0x9cf5ff:0xffe28a);
+    this.physics.add.existing(ball);
+    ball.body.setCircle(7);ball.body.setCollideWorldBounds(true);ball.body.setBounce(1,1);
+    ball.body.onWorldBounds=true;ball.body.setVelocity(0,0);
+    this.physics.add.collider(ball,this.paddle,this.hitPaddle,null,this);
+    this.physics.add.collider(ball,this.bricks,this.hitBrick,null,this);
+    this.balls.push(ball);
+    if(!this.ball)this.ball=ball;
+    return ball;
+  }
+  makeBricks(){
+    const colors=[0xf07878,0xf7b267,0xf7d66a,0x78e6d0,0x78a9f5,0xb69cff];
+    const cols=7,rows=Math.min(6+Math.floor((this.stageNumber-1)/8),8),brickW=42,brickH=17,gapX=4,gapY=6;
+    const startX=(WIDTH-(cols*brickW+(cols-1)*gapX))/2+brickW/2;
+    this.totalBricks=0;
+    for(let row=0;row<rows;row++)for(let col=0;col<cols;col++){
+      if((row+col+this.stageNumber)%13===0&&this.stageNumber>2)continue;
+      const x=startX+col*(brickW+gapX),y=58+row*(brickH+gapY);
+      const hp= this.stageNumber%10===0 ? (row<2?5:3) : (this.stageNumber<3?1:1+Math.floor((this.stageNumber-1)/12)+(row%3===0?1:0));
+      const brick=this.add.rectangle(x,y,brickW,brickH,colors[(row+this.stageNumber-1)%colors.length]);
+      brick.setStrokeStyle(2,0x202743,.9);brick.hp=hp;brick.maxHp=hp;brick.isBoss=this.stageNumber%10===0&&row<2;
+      this.physics.add.existing(brick,true);this.bricks.add(brick);this.totalBricks++;
+      if(hp>1)this.add.text(x,y,String(hp),{fontFamily:"monospace",fontSize:"10px",fontStyle:"bold",color:"#171a2b"}).setOrigin(.5).setDepth(2);
     }
   }
-
-  movePaddle(x) {
-    if (!this.paddle || this.ended) return;
-    this.paddle.x = Phaser.Math.Clamp(x, 46, WIDTH - 46);
-    this.paddle.body.updateFromGameObject();
-    if (!this.launched) {
-      this.ball.setPosition(this.paddle.x, this.paddle.y - 16);
-      this.ball.body.reset(this.ball.x, this.ball.y);
+  movePaddle(x){
+    if(!this.paddle||this.ended)return;
+    this.paddle.x=Phaser.Math.Clamp(x,47,WIDTH-47);this.paddle.body.updateFromGameObject();
+    if(!this.launched&&this.ball){this.ball.setPosition(this.paddle.x,this.paddle.y-16);this.ball.body.reset(this.ball.x,this.ball.y);}
+  }
+  startOrRestart(){
+    if(this.ended){this.scene.restart({stage:this.stageNumber});return;}
+    if(this.launched)return;
+    this.launched=true;this.ball.body.setVelocity(BALL_SPEED*.58,-BALL_SPEED*.81);
+    this.showStatus("GOOD LUCK!");this.titleTexts.forEach(t=>t.destroy());
+  }
+  hitPaddle(ball,paddle){
+    if(!ball.active||this.ended)return;
+    const offset=(ball.x-paddle.x)/39,angle=Phaser.Math.Clamp(offset,-.88,.88);
+    const velocity=new Phaser.Math.Vector2(Math.sin(angle),-Math.cos(angle)).scale(BALL_SPEED);
+    ball.body.setVelocity(velocity.x,velocity.y);
+    if(ball===this.ball){
+      this.paddleHits++;
+      if(this.woodPower>0&&this.paddleHits%(10/this.woodPower)===0&&this.balls.length<4)this.splitBall();
     }
   }
-
-  startOrRestart() {
-    if (this.ended) {
-      this.scene.restart();
+  splitBall(){
+    const source=this.ball,clone=this.createBall(source.x,source.y,true);
+    clone.body.setVelocity(-source.body.velocity.x,source.body.velocity.y);
+    this.showStatus("WOOD SPLIT!");
+  }
+  hitBrick(ball,brick){
+    if(!brick.active||this.ended)return;
+    let damage=1+this.firePower;
+    brick.hp-=damage;
+    if(brick.hp>0){
+      brick.setFillStyle(Phaser.Display.Color.ValueToColor(0xf7d66a).color);
+      brick.setAlpha(.55+.45*(brick.hp/brick.maxHp));
       return;
     }
-    if (this.launched) return;
-    this.launched = true;
-    this.ball.body.setVelocity(BALL_SPEED * 0.58, -BALL_SPEED * 0.81);
-    this.showStatus("GOOD LUCK!");
-    this.titleTexts.forEach(text => text.destroy());
-  }
-
-  hitPaddle(ball, paddle) {
-    const offset = (ball.x - paddle.x) / 38;
-    const angle = Phaser.Math.Clamp(offset, -0.88, 0.88);
-    const velocity = new Phaser.Math.Vector2(Math.sin(angle), -Math.cos(angle)).scale(BALL_SPEED);
-    ball.body.setVelocity(velocity.x, velocity.y);
-  }
-
-  hitBrick(ball, brick) {
-    if (!brick.active) return;
-    brick.destroy();
-    this.score += 100;
-    this.updateHud();
-    if (this.bricks.countActive() === 0) {
-      this.ended = true;
-      this.ball.body.setVelocity(0, 0);
-      this.showCenterMessage("STAGE CLEAR!", "TAP TO PLAY AGAIN");
-      this.showStatus("STAGE CLEAR");
+    const bx=brick.x,by=brick.y;
+    brick.destroy();this.score+=Math.round(100*this.scoreMultiplier);this.updateHud();
+    if(this.blastPower>0){
+      const radius=Math.min(95,24+this.blastPower*2);
+      this.bricks.getChildren().slice().forEach(other=>{
+        if(other.active&&Phaser.Math.Distance.Between(bx,by,other.x,other.y)<=radius){
+          other.hp-=Math.max(1,Math.floor(this.blastPower/8));
+          if(other.hp<=0){other.destroy();this.score+=Math.round(100*this.scoreMultiplier);}
+          else other.setAlpha(.65);
+        }
+      });
+      this.updateHud();
     }
+    if(this.bricks.countActive()===0)this.stageClear();
   }
-
-  loseLife() {
-    if (this.ended || !this.launched) return;
-    this.lives -= 1;
-    this.updateHud();
-    if (this.lives <= 0) {
-      this.ended = true;
-      this.ball.body.setVelocity(0, 0);
-      this.showCenterMessage("GAME OVER", "TAP TO RETRY");
-      this.showStatus("GAME OVER");
-      return;
-    }
-    this.launched = false;
-    this.ball.body.setVelocity(0, 0);
-    this.paddle.x = WIDTH / 2;
-    this.paddle.body.updateFromGameObject();
-    this.ball.setPosition(this.paddle.x, this.paddle.y - 16);
-    this.ball.body.reset(this.ball.x, this.ball.y);
-    this.showStatus("TAP TO CONTINUE");
+  stageClear(){
+    if(this.ended)return;this.ended=true;this.balls.forEach(b=>b.body.setVelocity(0,0));
+    const first=!saveData.cleared.includes(this.stageNumber);
+    const scoreCoins=Math.floor(this.score/100),bonus=first?(this.stageNumber%10===0?900:300):0;
+    const reward=scoreCoins+bonus;saveData.coins+=reward;
+    if(first)saveData.cleared.push(this.stageNumber);
+    selectedStage=Math.min(50,this.stageNumber+1);persist();renderMeta();
+    this.showCenterMessage("STAGE CLEAR!","+"+reward+" COINS  •  TAP TO CONTINUE");
+    this.showStatus("STAGE CLEAR!");
   }
-
-  showCenterMessage(title, subtitle) {
-    this.add.rectangle(WIDTH / 2, HEIGHT / 2, 290, 94, 0x101323, 0.94)
-      .setStrokeStyle(2, 0x78e6d0).setDepth(10);
-    this.add.text(WIDTH / 2, HEIGHT / 2 - 13, title, {
-      fontFamily: "monospace", fontSize: "22px", fontStyle: "bold", color: "#f7d66a"
-    }).setOrigin(0.5).setDepth(11);
-    this.add.text(WIDTH / 2, HEIGHT / 2 + 18, subtitle, {
-      fontFamily: "monospace", fontSize: "10px", color: "#c3c9df"
-    }).setOrigin(0.5).setDepth(11);
+  loseLife(){
+    if(this.ended||!this.launched)return;
+    this.lives--;this.updateHud();
+    if(this.lives<=0){this.ended=true;this.balls.forEach(b=>b.body.setVelocity(0,0));this.showCenterMessage("GAME OVER","TAP TO RETRY");this.showStatus("GAME OVER");return;}
+    this.launched=false;this.balls.forEach(b=>{if(b!==this.ball)b.destroy();});
+    this.balls=[this.ball];this.ball.body.setVelocity(0,0);this.paddle.x=WIDTH/2;this.paddle.body.updateFromGameObject();
+    this.ball.setPosition(this.paddle.x,this.paddle.y-16);this.ball.body.reset(this.ball.x,this.ball.y);this.showStatus("TAP TO CONTINUE");
   }
-
-  updateHud() {
-    hud.score.textContent = String(this.score).padStart(6, "0");
-    hud.lives.textContent = String(this.lives);
+  showCenterMessage(title,subtitle){
+    this.add.rectangle(WIDTH/2,HEIGHT/2,300,96,0x101323,.94).setStrokeStyle(2,0x78e6d0).setDepth(10);
+    this.add.text(WIDTH/2,HEIGHT/2-14,title,{fontFamily:"monospace",fontSize:"22px",fontStyle:"bold",color:"#f7d66a"}).setOrigin(.5).setDepth(11);
+    this.add.text(WIDTH/2,HEIGHT/2+18,subtitle,{fontFamily:"monospace",fontSize:"9px",color:"#c3c9df"}).setOrigin(.5).setDepth(11);
   }
-
-  showStatus(message) {
-    hud.status.textContent = message;
-  }
-
-  update() {
-    if (this.launched && !this.ended && this.ball.y > HEIGHT + 12) {
-      this.loseLife();
-    }
+  updateHud(){ui.score.textContent=String(this.score).padStart(6,"0");ui.lives.textContent=String(this.lives);}
+  showStatus(message){ui.status.textContent=message;}
+  update(){
+    if(!this.launched||this.ended)return;
+    this.balls.slice().forEach(ball=>{
+      if(ball.active&&ball.y>HEIGHT+12){ball.destroy();this.balls=this.balls.filter(b=>b!==ball);}
+    });
+    if(this.balls.length===0){this.ball=this.createBall(this.paddle.x,this.paddle.y-16,false);this.loseLife();}
   }
 }
 
 new Phaser.Game({
-  type: Phaser.AUTO,
-  parent: "game",
-  width: WIDTH,
-  height: HEIGHT,
-  backgroundColor: "#151a2d",
-  scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
-  physics: { default: "arcade", arcade: { debug: false } },
-  input: { activePointers: 2 },
-  scene: [BreakerScene]
+  type:Phaser.AUTO,parent:"game",width:WIDTH,height:HEIGHT,backgroundColor:"#151a2d",
+  scale:{mode:Phaser.Scale.FIT,autoCenter:Phaser.Scale.CENTER_BOTH},
+  physics:{default:"arcade",arcade:{debug:false}},
+  input:{activePointers:2},scene:[BreakerScene]
 });
