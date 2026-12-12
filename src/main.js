@@ -96,10 +96,10 @@ function renderMeta() {
 }
 function summon(count) {
   const cost=count===10?900:100;
-  if(saveData.coins<cost) { ui.status.textContent="コインが足りないよ！"; return; }
+  if(saveData.coins<cost) { ui.gachaResult.textContent="コインが足りないよ！"; return; }
   saveData.coins-=cost;
   const pool=CHARACTERS.filter(c=>!saveData.owned.includes(c.id));
-  if(pool.length===0) { ui.status.textContent="全キャラクター獲得済み！"; saveData.coins+=cost; return; }
+  if(pool.length===0) { ui.gachaResult.textContent="全キャラクター獲得済み！"; saveData.coins+=cost; renderMeta(); return; }
   let obtained=[];
   for(let i=0;i<count;i++) {
     const candidates=pool.filter(c=>!obtained.includes(c.id));
@@ -114,13 +114,26 @@ function summon(count) {
   persist(); renderMeta();
   ui.gachaResult.textContent="GET! "+obtained.join(" / ");
 }
+function showScreen(name){
+  const target=document.getElementById("screen-"+name);
+  if(!target)return;
+  document.querySelectorAll(".screen").forEach(screen=>screen.classList.toggle("active",screen===target));
+  document.querySelectorAll(".nav-item").forEach(button=>button.classList.toggle("active",button.dataset.go===name));
+  if(name==="formation"||name==="collection")renderMeta();
+}
+document.querySelectorAll("[data-go]").forEach(button=>{
+  button.addEventListener("click",()=>showScreen(button.dataset.go));
+});
+document.getElementById("home-play").addEventListener("click",()=>showScreen("game"));
 ui.summon.addEventListener("click",()=>summon(1));
 ui.summonTen.addEventListener("click",()=>summon(10));
 ui.stage.addEventListener("change",()=>selectedStage=Number(ui.stage.value));
 ui.stageStart.addEventListener("click",()=>{
+  showScreen("game");
   if(gameScene) gameScene.scene.restart({stage:selectedStage});
 });
 renderMeta();
+showScreen("home");
 
 class BreakerScene extends Phaser.Scene {
   constructor(){super("BreakerScene");this.score=0;this.lives=3;this.ended=false;this.launched=false;}
