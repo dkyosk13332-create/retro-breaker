@@ -20,3 +20,19 @@ button,select{font:inherit;color:#f4f0d8;background:#252d49;border:1px solid #59
 .roster{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}.slot{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;padding:8px 2px;min-height:66px;font-size:9px}.slot strong{font-size:13px;color:#f7d66a}.slot.selected{border:2px solid #78e6d0;background:#26344a}
 .sort-row{display:flex;align-items:center;justify-content:space-between;color:#78e6d0;font-size:11px;margin:10px 2px}.sort-row select{font-size:10px;padding:7px}
 .pick-card{position:relative;text-align:left;color:#f4f0d8;width:100%;min-height:116px}.pick-card.equipped{border-color:#78e6d0;box-shadow:inset 0 0 0 1px #78e6d055}.pick-card .card-top{display:flex;justify-content:space-between;color:#f7d66a;font-size:9px}.pick-card .card-top b{color:#aab2d1}.pick-card strong{font-size:20px;margin:8px 0 4px}.pick-card small{display:block;color:#aab2d1;font-size:9px;line-height:1.35;margin-top:5px}.pick-card i{position:absolute;right:9px;top:28px;color:#f078a8;font-style:normal;font-size:18px}
+
+/* Gacha acquisition reveal */
+.gacha-result-heading{font-size:12px;font-weight:900;letter-spacing:.16em;color:#78e6d0;margin:4px 0 12px;text-align:center}
+.gacha-result-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;width:100%;text-align:center}
+.gacha-result-card{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;min-height:142px;padding:18px 10px 12px;border:2px solid #f7d66a;border-radius:10px;background:radial-gradient(circle at 50% 20%,#41416b,#202743 72%);box-shadow:0 0 16px #f7d66a33}
+.gacha-result-card small{font-size:9px;color:#f7d66a;letter-spacing:.08em}
+.gacha-result-card strong{font-size:clamp(34px,10vw,48px);line-height:1.1;color:#fff1a8;text-shadow:0 0 14px #f7d66a99}
+.gacha-result-card>span:not(.new-badge){font-size:10px;color:#78e6d0}
+.gacha-result-card p{font-size:9px;line-height:1.4;color:#c3c9df;margin:0}
+.new-badge{position:absolute;top:7px;right:7px;padding:4px 7px;border-radius:4px;background:#f07878;color:#fff;font-size:10px;font-weight:900;letter-spacing:.08em}
+.gacha-result-empty,.gacha-duplicate-note{font-size:10px;color:#aab2d1;text-align:center;line-height:1.5}
+#screen-gacha .result-text{display:block;min-height:0;padding:10px 2px;overflow:visible}
+#screen-gacha .gacha-machine{flex:0 0 160px}
+#screen-gacha:has(.gacha-result-cards) .gacha-machine{flex-basis:105px;min-height:105px}
+#screen-gacha:has(.gacha-result-cards) .gacha-orb{width:64px;height:64px;font-size:30px}
+#screen-gacha:has(.gacha-result-cards) .gacha-machine{gap:7px}
