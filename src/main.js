@@ -108,7 +108,7 @@ function renderCollection(){
       const card=document.createElement("button");card.type="button";
       card.className="character-card pick-card"+(owned&&saveData.equipped.includes(c.id)?" equipped":"")+(!owned?" locked":"");
       const fav=saveData.favorites.includes(c.id);
-      card.innerHTML='<span class="card-top">★'.concat("★".repeat(Math.max(0,c.rarity-1)),' <b>',c.strokes,'画</b></span><strong>',owned?c.name:"？",'</strong><span>',c.element.toUpperCase(),'</span><small>',owned?c.desc:"未入手",' </small><i>',fav?"♥":"♡",'</i>');
+      card.innerHTML='<span class="card-top">★'.concat("★".repeat(Math.max(0,c.rarity-1)),' <b>',c.strokes,'画</b></span><strong>',owned?c.name:"？",'</strong><span>',c.element.toUpperCase(),'</span><small>',owned?c.desc:"未入手",' </small><i class="fav-toggle">',fav?"♥":"♡",'</i>');
       card.disabled=!owned&&!selectable;
       card.addEventListener("click",()=>{
         if(!owned)return;
@@ -162,7 +162,45 @@ function summon(count) {
     if(pool.length===0)break;
   }
   persist();
-  ui.gachaResult.textContent="GET! "+(obtained.length?obtained.join(" / "):"新規獲得なし")+(duplicates.length?" ／ 重複 "+duplicates.join("・")+"（各20コイン還元）":"");
+  ui.gachaResult.innerHTML="";
+  const heading=document.createElement("div");
+  heading.className="gacha-result-heading";
+  heading.textContent=obtained.length?"NEW CHARACTER!":"GACHA RESULT";
+  ui.gachaResult.appendChild(heading);
+  if(obtained.length){
+    const cards=document.createElement("div");
+    cards.className="gacha-result-cards";
+    obtained.forEach(id=>{
+      const c=character(id);
+      const card=document.createElement("div");
+      card.className="gacha-result-card";
+      const badge=document.createElement("span");
+      badge.className="new-badge";
+      badge.textContent="NEW";
+      const rarity=document.createElement("small");
+      rarity.textContent="★".repeat(c.rarity)+"  "+c.rarity+" STAR";
+      const name=document.createElement("strong");
+      name.textContent=c.name;
+      const element=document.createElement("span");
+      element.textContent=c.element.toUpperCase()+" · "+c.strokes+"画";
+      const desc=document.createElement("p");
+      desc.textContent=c.desc;
+      card.append(badge,rarity,name,element,desc);
+      cards.appendChild(card);
+    });
+    ui.gachaResult.appendChild(cards);
+  } else {
+    const empty=document.createElement("p");
+    empty.className="gacha-result-empty";
+    empty.textContent="新しいキャラクターはいなかったよ。もう一度チャレンジ！";
+    ui.gachaResult.appendChild(empty);
+  }
+  if(duplicates.length){
+    const duplicateText=document.createElement("p");
+    duplicateText.className="gacha-duplicate-note";
+    duplicateText.textContent="重複："+duplicates.join("・")+"（各20コイン還元）";
+    ui.gachaResult.appendChild(duplicateText);
+  }
 }
 function showScreen(name){
   const target=document.getElementById("screen-"+name);
