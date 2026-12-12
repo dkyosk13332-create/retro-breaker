@@ -43,3 +43,10 @@ button,select{font:inherit;color:#f4f0d8;background:#252d49;border:1px solid #59
 .formation-effects p{margin:4px 0}
 .duplicate-badge{background:#596184;color:#fff}
 .gacha-result-card:has(.duplicate-badge){border-color:#77819f;box-shadow:0 0 12px #77819f33}
+
+
+/* In-game team roster and heart-based lives */
+.game-team{display:flex;justify-content:center;gap:5px;flex:0 0 auto;overflow-x:auto;padding:3px 0 5px;scrollbar-width:none}
+.game-team::-webkit-scrollbar{display:none}
+.game-team-member{flex:1 1 0;min-width:0;text-align:center;padding:6px 2px;border:1px solid #454d70;border-radius:6px;background:#202743;color:#f7d66a;font-size:10px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.game-stats #lives{color:#ff789e;font-size:14px;letter-spacing:1px;white-space:nowrap}
