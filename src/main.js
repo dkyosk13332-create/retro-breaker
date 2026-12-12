@@ -56,6 +56,7 @@ const ui = {
   stageStart:document.getElementById("stage-start"),
   gachaResult:document.getElementById("gacha-result"),
   collection:document.getElementById("collection-list"),
+  formationList:document.getElementById("formation-list"),
   formationSort:document.getElementById("formation-sort"),
   summonLabel:document.getElementById("summon-label"),
   summonTenLabel:document.getElementById("summon-ten-label")
@@ -90,9 +91,6 @@ function renderMeta() {
   ui.characterInfo.textContent="変更するスロットを選び、下のキャラクターをタップ！";
 }
 function renderCollection(){
-  if(!ui.collection)return;
-  ui.collection.innerHTML="";
-  const list=CHARACTERS.filter(c=>saveData.owned.includes(c.id));
   const sorters={
     rarity:(a,b)=>b.rarity-a.rarity||b.strokes-a.strokes,
     strokes:(a,b)=>b.strokes-a.strokes||b.rarity-a.rarity,
@@ -100,20 +98,29 @@ function renderCollection(){
     obtained:(a,b)=>saveData.owned.indexOf(a.id)-saveData.owned.indexOf(b.id),
     favorite:(a,b)=>(saveData.favorites.includes(b.id)?1:0)-(saveData.favorites.includes(a.id)?1:0)||b.rarity-a.rarity
   };
-  list.sort(sorters[formationSort]||sorters.rarity);
-  list.forEach(c=>{
-    const card=document.createElement("button");card.type="button";
-    card.className="character-card pick-card"+(saveData.equipped.includes(c.id)?" equipped":"");
-    const fav=saveData.favorites.includes(c.id);
-    card.innerHTML='<span class="card-top">★'.concat("★".repeat(Math.max(0,c.rarity-1)),' <b>',c.strokes,'画</b></span><strong>',c.name,'</strong><span>',c.element.toUpperCase(),'</span><small>',c.desc,'</small><i>',fav?"♥":"♡",'</i>');
-    card.addEventListener("click",()=>{
-      saveData.equipped[activeFormationSlot]=c.id;
-      persist();
-      if(gameScene)gameScene.refreshAbilities();
+  const all=CHARACTERS.slice().sort(sorters[formationSort]||sorters.rarity);
+  const draw=(container,items,selectable)=>{
+    if(!container)return;
+    container.innerHTML="";
+    items.forEach(c=>{
+      const owned=saveData.owned.includes(c.id);
+      const card=document.createElement("button");card.type="button";
+      card.className="character-card pick-card"+(owned&&saveData.equipped.includes(c.id)?" equipped":"")+(!owned?" locked":"");
+      const fav=saveData.favorites.includes(c.id);
+      card.innerHTML='<span class="card-top">★'.concat("★".repeat(Math.max(0,c.rarity-1)),' <b>',c.strokes,'画</b></span><strong>',owned?c.name:"？",'</strong><span>',c.element.toUpperCase(),'</span><small>',owned?c.desc:"未入手",' </small><i>',fav?"♥":"♡",'</i>');
+      card.disabled=!owned&&!selectable;
+      card.addEventListener("click",()=>{
+        if(!owned)return;
+        saveData.equipped[activeFormationSlot]=c.id;
+        persist();
+        if(gameScene)gameScene.refreshAbilities();
+      });
+      card.addEventListener("contextmenu",e=>{e.preventDefault();toggleFavorite(c.id);});
+      container.appendChild(card);
     });
-    card.addEventListener("contextmenu",e=>{e.preventDefault();toggleFavorite(c.id);});
-    ui.collection.appendChild(card);
-  });
+  };
+  draw(ui.formationList,all.filter(c=>saveData.owned.includes(c.id)),true);
+  draw(ui.collection,all,false);
 }
 function toggleFavorite(id){
   if(saveData.favorites.includes(id))saveData.favorites=saveData.favorites.filter(x=>x!==id);
