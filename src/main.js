@@ -231,7 +231,11 @@ function showScreen(name){
   if(name==="game"&&gameScene&&gameScene.scale)gameScene.scale.refresh();
 }
 document.querySelectorAll("[data-go]").forEach(button=>{
-  button.addEventListener("click",()=>showScreen(button.dataset.go));
+  button.addEventListener("click",()=>{
+    const destination=button.dataset.go;
+    showScreen(destination);
+    if(destination==="game"&&gameScene)gameScene.scene.restart({stage:selectedStage});
+  });
 });
 document.getElementById("home-play").addEventListener("click",()=>{showScreen("game");if(gameScene)gameScene.scene.restart({stage:selectedStage});});
 ui.summon.addEventListener("click",()=>summon(1));
