@@ -28,16 +28,20 @@ function loadSave() {
       coins: Number.isFinite(saved.coins) ? saved.coins : 0,
       cleared: Array.isArray(saved.cleared) ? saved.cleared : [],
       owned: Array.isArray(saved.owned) ? saved.owned : ["A","あ","い","B","7"],
+      favorites: Array.isArray(saved.favorites) ? saved.favorites : [],
       equipped: Array.isArray(saved.equipped) ? saved.equipped.slice(0,5) : ["A","あ","い","B","7"]
     };
   } catch (_) {
-    return {coins:0,cleared:[],owned:["A","あ","い","B","7"],equipped:["A","あ","い","B","7"]};
+    return {coins:0,cleared:[],owned:["A","あ","い","B","7"],favorites:[],equipped:["A","あ","い","B","7"]};
   }
 }
 const saveData = loadSave();
 while (saveData.equipped.length < 5) saveData.equipped.push("A");
 let selectedStage = 1;
 let gameScene = null;
+let activeFormationSlot = 0;
+let formationSort = "rarity";
+let gachaMode = "normal";
 
 const ui = {
   score:document.getElementById("score"),
@@ -51,7 +55,10 @@ const ui = {
   summonTen:document.getElementById("summon-ten"),
   stageStart:document.getElementById("stage-start"),
   gachaResult:document.getElementById("gacha-result"),
-  collection:document.getElementById("collection-list")
+  collection:document.getElementById("collection-list"),
+  formationSort:document.getElementById("formation-sort"),
+  summonLabel:document.getElementById("summon-label"),
+  summonTenLabel:document.getElementById("summon-ten-label")
 };
 
 function persist() {
@@ -73,46 +80,79 @@ function renderMeta() {
   }
   ui.stage.value=String(selectedStage);
   ui.roster.innerHTML="";
-  for (let i=0;i<5;i++) {
-    const label=document.createElement("label");
-    label.className="slot";
-    label.innerHTML='<span>SLOT '+(i+1)+'</span>';
-    const select=document.createElement("select");
-    select.setAttribute("aria-label","キャラクタースロット "+(i+1));
-    saveData.owned.map(character).sort((a,b)=>b.strokes-a.strokes).forEach(c=>{
-      const opt=document.createElement("option");
-      opt.value=c.id; opt.textContent="★".repeat(c.rarity)+" "+c.name;
-      select.appendChild(opt);
-    });
-    select.value=saveData.equipped[i];
-    select.addEventListener("change",()=>{
-      saveData.equipped[i]=select.value; persist();
-      if(gameScene) gameScene.refreshAbilities();
-    });
-    label.appendChild(select); ui.roster.appendChild(label);
+  for(let i=0;i<5;i++){
+    const button=document.createElement("button");
+    button.type="button";button.className="slot"+(activeFormationSlot===i?" selected":"");
+    button.innerHTML='<span>SLOT '+(i+1)+'</span><strong>'+"★".repeat(character(saveData.equipped[i]).rarity)+' '+character(saveData.equipped[i]).name+'</strong>';
+    button.addEventListener("click",()=>{activeFormationSlot=i;renderMeta();});
+    ui.roster.appendChild(button);
   }
-  ui.characterInfo.textContent=saveData.equipped.map(id=>character(id).name+"："+character(id).desc).join(" ／ ");
-  renderCollection();
+  ui.characterInfo.textContent="変更するスロットを選び、下のキャラクターをタップ！";
+}
+function renderCollection(){
+  if(!ui.collection)return;
+  ui.collection.innerHTML="";
+  const list=CHARACTERS.filter(c=>saveData.owned.includes(c.id));
+  const sorters={
+    rarity:(a,b)=>b.rarity-a.rarity||b.strokes-a.strokes,
+    strokes:(a,b)=>b.strokes-a.strokes||b.rarity-a.rarity,
+    element:(a,b)=>a.element.localeCompare(b.element)||b.rarity-a.rarity,
+    obtained:(a,b)=>saveData.owned.indexOf(a.id)-saveData.owned.indexOf(b.id),
+    favorite:(a,b)=>(saveData.favorites.includes(b.id)?1:0)-(saveData.favorites.includes(a.id)?1:0)||b.rarity-a.rarity
+  };
+  list.sort(sorters[formationSort]||sorters.rarity);
+  list.forEach(c=>{
+    const card=document.createElement("button");card.type="button";
+    card.className="character-card pick-card"+(saveData.equipped.includes(c.id)?" equipped":"");
+    const fav=saveData.favorites.includes(c.id);
+    card.innerHTML='<span class="card-top">★'.concat("★".repeat(Math.max(0,c.rarity-1)),' <b>',c.strokes,'画</b></span><strong>',c.name,'</strong><span>',c.element.toUpperCase(),'</span><small>',c.desc,'</small><i>',fav?"♥":"♡",'</i>');
+    card.addEventListener("click",()=>{
+      saveData.equipped[activeFormationSlot]=c.id;
+      persist();
+      if(gameScene)gameScene.refreshAbilities();
+    });
+    card.addEventListener("contextmenu",e=>{e.preventDefault();toggleFavorite(c.id);});
+    ui.collection.appendChild(card);
+  });
+}
+function toggleFavorite(id){
+  if(saveData.favorites.includes(id))saveData.favorites=saveData.favorites.filter(x=>x!==id);
+  else saveData.favorites.push(id);
+  persist();
+}
+function setGachaMode(mode){
+  gachaMode=mode;
+  document.querySelectorAll("[data-gacha]").forEach(b=>b.classList.toggle("active",b.dataset.gacha===mode));
+  const cost=mode==="normal"?100:500;
+  ui.summonLabel.textContent="1回 · "+cost+" COIN";
+  ui.summonTenLabel.textContent="10連 · "+cost*9+" COIN";
+  ui.gachaResult.textContent=mode==="normal"?"通常ガチャ":mode==="rare"?"★3〜★5限定ガチャ":"未入手キャラ限定ガチャ";
 }
 function summon(count) {
-  const cost=count===10?900:100;
-  if(saveData.coins<cost) { ui.gachaResult.textContent="コインが足りないよ！"; return; }
+  const cost=(gachaMode==="normal"?100:500)*(count===10?9:1);
+  if(saveData.coins<cost){ui.gachaResult.textContent="コインが足りないよ！";return;}
+  let pool=CHARACTERS.slice();
+  if(gachaMode==="rare")pool=pool.filter(c=>c.rarity>=3);
+  if(gachaMode==="unowned")pool=pool.filter(c=>!saveData.owned.includes(c.id));
+  if(pool.length===0){ui.gachaResult.textContent="対象キャラクターは全員入手済み！";return;}
   saveData.coins-=cost;
-  const pool=CHARACTERS.filter(c=>!saveData.owned.includes(c.id));
-  if(pool.length===0) { ui.gachaResult.textContent="全キャラクター獲得済み！"; saveData.coins+=cost; renderMeta(); return; }
-  let obtained=[];
-  for(let i=0;i<count;i++) {
-    const candidates=pool.filter(c=>!obtained.includes(c.id));
-    if(!candidates.length) break;
-    const roll=Math.random();
-    const rarity=roll<0.04?5:roll<0.18?4:roll<0.48?3:roll<0.78?2:1;
-    const tier=candidates.filter(c=>c.rarity===rarity);
-    const pick=(tier.length?tier:candidates)[Math.floor(Math.random()*(tier.length?tier:candidates).length)];
-    obtained.push(pick.id);
-    saveData.owned.push(pick.id);
+  const obtained=[],duplicates=[];
+  for(let i=0;i<count;i++){
+    let candidates=pool;
+    if(gachaMode==="normal"){
+      const roll=Math.random();
+      const rarity=roll<.04?5:roll<.18?4:roll<.48?3:roll<.78?2:1;
+      const tier=pool.filter(c=>c.rarity===rarity);
+      if(tier.length)candidates=tier;
+    }
+    const pick=candidates[Math.floor(Math.random()*candidates.length)];
+    if(saveData.owned.includes(pick.id)){duplicates.push(pick.id);saveData.coins+=20;}
+    else{saveData.owned.push(pick.id);obtained.push(pick.id);}
+    if(gachaMode==="unowned")pool=pool.filter(c=>c.id!==pick.id);
+    if(pool.length===0)break;
   }
-  persist(); renderMeta();
-  ui.gachaResult.textContent="GET! "+obtained.join(" / ");
+  persist();
+  ui.gachaResult.textContent="GET! "+(obtained.length?obtained.join(" / "):"新規獲得なし")+(duplicates.length?" ／ 重複 "+duplicates.join("・")+"（各20コイン還元）":"");
 }
 function showScreen(name){
   const target=document.getElementById("screen-"+name);
@@ -120,12 +160,16 @@ function showScreen(name){
   document.querySelectorAll(".screen").forEach(screen=>screen.classList.toggle("active",screen===target));
   document.querySelectorAll(".nav-item").forEach(button=>button.classList.toggle("active",button.dataset.go===name));
   if(name==="formation"||name==="collection")renderMeta();
+  if(name==="game"&&gameScene&&gameScene.scale)gameScene.scale.refresh();
 }
 document.querySelectorAll("[data-go]").forEach(button=>{
   button.addEventListener("click",()=>showScreen(button.dataset.go));
 });
-document.getElementById("home-play").addEventListener("click",()=>showScreen("game"));
+document.getElementById("home-play").addEventListener("click",()=>{showScreen("game");if(gameScene)gameScene.scene.restart({stage:selectedStage});});
 ui.summon.addEventListener("click",()=>summon(1));
+document.querySelectorAll("[data-gacha]").forEach(button=>button.addEventListener("click",()=>setGachaMode(button.dataset.gacha)));
+ui.formationSort.addEventListener("change",()=>{formationSort=ui.formationSort.value;renderCollection();});
+setGachaMode("normal");
 ui.summonTen.addEventListener("click",()=>summon(10));
 ui.stage.addEventListener("change",()=>selectedStage=Number(ui.stage.value));
 ui.stageStart.addEventListener("click",()=>{
@@ -140,6 +184,7 @@ class BreakerScene extends Phaser.Scene {
   init(data){this.stageNumber=data.stage||selectedStage;}
   create(){
     gameScene=this;
+    this.scale.refresh();
     this.score=0;this.lives=3;this.ended=false;this.launched=false;this.clearComplete=false;
     this.paddleY=470;
     this.balls=[];this.powerups=[];this.paddleHits=0;this.pierceHits=0;
