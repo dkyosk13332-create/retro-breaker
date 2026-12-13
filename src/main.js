@@ -569,15 +569,20 @@ class BreakerScene extends Phaser.Scene {
   }
   spawnBossObstacles(){
     if(!this.bossActive||this.ended)return;
-    const count=Phaser.Math.Between(2,3);
+    // ボスの障害物は一時的な通常バリアのみ。鉄ブロックは生成しない。
+    // 同時に存在できる数を3個までにして、プレイエリアが埋まるのを防ぐ。
+    const maxObstacles=3;
+    const activeCount=this.bossObstacles.getChildren().filter(obstacle=>obstacle.active).length;
+    const count=Math.min(Phaser.Math.Between(1,2),maxObstacles-activeCount);
     for(let i=0;i<count;i++){
-      const x=Phaser.Math.Between(42,WIDTH-42),y=Phaser.Math.Between(205,325);
-      const obstacle=this.add.rectangle(x,y,Phaser.Math.Between(42,66),11,0x78a9f5).setStrokeStyle(2,0xc3e2ff).setDepth(3);
+      const x=Phaser.Math.Between(48,WIDTH-48),y=Phaser.Math.Between(215,315);
+      const obstacle=this.add.rectangle(x,y,Phaser.Math.Between(42,58),10,0x78a9f5).setStrokeStyle(2,0xc3e2ff).setDepth(3);
+      obstacle.type="boss-obstacle";
       this.physics.add.existing(obstacle,true);
       this.bossObstacles.add(obstacle);
-      this.time.delayedCall(2200,()=>{if(obstacle.active){this.bossObstacles.remove(obstacle);obstacle.destroy();}});
+      this.time.delayedCall(1800,()=>{if(obstacle.active){this.bossObstacles.remove(obstacle);obstacle.destroy();}});
     }
-    this.showStatus("BOSS SUMMONED OBSTACLES!");
+    if(count>0)this.showStatus("BOSS SUMMONED OBSTACLES!");
   }
   hitBoss(ball){
     if(!this.bossActive||this.ended||!this.boss||!this.boss.active)return;
