@@ -38,6 +38,7 @@ let selectedStage = 1;
 let gameScene = null;
 let activeFormationSlot = 0;
 let formationSort = "rarity";
+let formationElementFilter = "all";
 let gachaMode = "normal";
 
 const ui = {
@@ -61,6 +62,7 @@ const ui = {
   collectionMore:document.getElementById("collection-more"),
   formationList:document.getElementById("formation-list"),
   formationSort:document.getElementById("formation-sort"),
+  formationElementFilter:document.getElementById("formation-element-filter"),
   summonLabel:document.getElementById("summon-label"),
   summonTenLabel:document.getElementById("summon-ten-label"),
   gameTeam:document.getElementById("game-team")
@@ -208,7 +210,7 @@ function renderCollection(){
       container.appendChild(card);
     });
   };
-  draw(ui.formationList,all.filter(c=>saveData.owned.includes(c.id)),true);
+  draw(ui.formationList,all.filter(c=>saveData.owned.includes(c.id)&&(formationElementFilter==="all"||c.element===formationElementFilter)),true);
   const query=(ui.collectionSearch?.value||"").trim().toLocaleLowerCase();
   const elementFilter=ui.collectionElementFilter?.value||"all";
   const matches=all.filter(c=>(elementFilter==="all"||c.element===elementFilter)&&(!query||c.name.toLocaleLowerCase().includes(query)||c.id.toLocaleLowerCase().includes(query)));
@@ -388,6 +390,7 @@ document.getElementById("watch-reward-ad").addEventListener("click",()=>{
 ui.summon.addEventListener("click",()=>requestSummon(1));
 document.querySelectorAll("[data-gacha]").forEach(button=>button.addEventListener("click",()=>setGachaMode(button.dataset.gacha)));
 ui.formationSort.addEventListener("change",()=>{formationSort=ui.formationSort.value;renderCollection();});
+ui.formationElementFilter.addEventListener("change",()=>{formationElementFilter=ui.formationElementFilter.value;renderCollection();});
   if(ui.collectionSearch)ui.collectionSearch.addEventListener("input",()=>{collectionVisibleCount=100;renderCollection();});
   if(ui.collectionElementFilter)ui.collectionElementFilter.addEventListener("change",()=>{collectionVisibleCount=100;renderCollection();});
   if(ui.collectionMore)ui.collectionMore.addEventListener("click",()=>{collectionVisibleCount+=100;renderCollection();});
