@@ -94,3 +94,15 @@ button,select{font:inherit;color:#f4f0d8;background:#252d49;border:1px solid #59
 .gacha-tabs button.locked-mode{border-style:dashed;color:#f7d66a;background:#25243b}
 
 .coin-pack-price{font-size:12px;color:#f4f0d8;font-weight:900;letter-spacing:.03em}
+
+
+/* Confirmation dialog for coin spending and unlocks */
+.confirm-overlay{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;padding:22px;background:#080b18d9;backdrop-filter:blur(5px)}
+.confirm-dialog{width:min(100%,360px);padding:22px 18px 18px;border:2px solid #f7d66a;border-radius:12px;background:linear-gradient(145deg,#292d4c,#151a2d);box-shadow:0 14px 45px #000b,0 0 24px #a7446555;text-align:center}
+.confirm-kicker{font-size:9px;letter-spacing:.22em;color:#78e6d0}
+.confirm-dialog h2{margin:10px 0;color:#f7d66a;font-size:19px}
+.confirm-dialog p{margin:0 0 20px;color:#c3c9df;font-size:11px;line-height:1.8;white-space:pre-line}
+.confirm-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.confirm-actions button{padding:12px 7px;font-size:11px}
+.confirm-actions .confirm-cancel{color:#aab2d1;border-color:#596184;background:#202743}
+.confirm-actions .confirm-ok{color:#101323;border-color:#f7d66a;background:#f7d66a}
