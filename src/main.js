@@ -25,8 +25,10 @@ function loadSave() {
   try {
     const saved = JSON.parse(localStorage.getItem(SAVE_KEY) || "{}");
     return {
-      coins: (Number.isFinite(saved.coins) ? saved.coins : 0) + (saved.testStarterCoinsGranted ? 0 : 5000),
+      // テスト用初期コイン：新規ユーザーは10,000枚。旧5,000枚付与済みデータには差分5,000枚を一度だけ追加。
+      coins: (Number.isFinite(saved.coins) ? saved.coins : 0) + (saved.testStarterCoinsV2Granted ? 0 : (saved.testStarterCoinsGranted ? 5000 : 10000)),
       testStarterCoinsGranted: true,
+      testStarterCoinsV2Granted: true,
       rareGachaUnlocked: saved.rareGachaUnlocked === true,
       unownedGachaUnlocked: saved.unownedGachaUnlocked === true,
       cleared: Array.isArray(saved.cleared) ? saved.cleared : [],
@@ -35,7 +37,7 @@ function loadSave() {
       equipped: Array.isArray(saved.equipped) ? Array.from({length:5},(_,i)=>saved.equipped[i]||null) : ["A","あ","い","B","7"]
     };
   } catch (_) {
-    return {coins:5000,testStarterCoinsGranted:true,rareGachaUnlocked:false,unownedGachaUnlocked:false,cleared:[],owned:["A","あ","い","B","7"],favorites:[],equipped:["A","あ","い","B","7"]};
+    return {coins:10000,testStarterCoinsGranted:true,testStarterCoinsV2Granted:true,rareGachaUnlocked:false,unownedGachaUnlocked:false,cleared:[],owned:["A","あ","い","B","7"],favorites:[],equipped:["A","あ","い","B","7"]};
   }
 }
 const saveData = loadSave();
@@ -435,6 +437,8 @@ class BreakerScene extends Phaser.Scene {
     this.totalBricks=0;
     for(let row=0;row<rows;row++)for(let col=0;col<cols;col++){
       const cellIndex=row*cols+col;
+      // 全ステージ共通：cellIndex 14 にライフ＋1ブロックを必ず配置する。
+      // rows は最低6行なので、このセルは必ず生成され、スキップ対象にもならない。
       const guaranteedPowerups={2:"multiball",8:"double",14:"life",20:"pierce",26:"paddle",32:"none"};
       const guaranteedCell=[5,10,17,2,8,14,20,26,32].includes(cellIndex);
       if((row+col+this.stageNumber)%13===0&&this.stageNumber>2&&!guaranteedCell)continue;
@@ -764,7 +768,11 @@ class BreakerScene extends Phaser.Scene {
       this.paddleBoostUntil=0;this.paddle.setSize(this.paddleBaseWidth,12);this.paddle.body.setSize(this.paddleBaseWidth,12,true);this.paddle.body.updateFromGameObject();
     }
     this.powerups.slice().forEach(item=>{
-      if(item.active&&item.y>HEIGHT+20){item.label.destroy();item.destroy();}
+      if(item.active){
+        // 落下アイテムの効果記号を本体に追従させる。
+        if(item.label&&item.label.active)item.label.setPosition(item.x,item.y);
+        if(item.y>HEIGHT+20){if(item.label&&item.label.active)item.label.destroy();item.destroy();}
+      }
     });
     this.powerups=this.powerups.filter(item=>item.active);
     if(!this.launched||this.ended)return;
