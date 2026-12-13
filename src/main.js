@@ -574,6 +574,10 @@ class BreakerScene extends Phaser.Scene {
       const effectColors={multiball:0xf7d66a,double:0xf08a3c,life:0xf07878,pierce:0x78e6f0,paddle:0xb69cff,none:0xffffff};
       const color=type==="powerup"?effectColors[powerType]:type==="bomb"?0xf07878:type==="element"?0xb69cff:type==="iron"?0x8c96a8:type==="normal"&&hp>1?0x8c542b:0xffffff;
       const brick=this.add.rectangle(x,y,brickW,brickH,color);
+      if(type==="iron"){
+        // 鉄ブロック本体の灰色プレートと縁取りを明示し、棘より下のレイヤーに固定する。
+        brick.setFillStyle(0x8c96a8,1).setStrokeStyle(1,0x424b5b,1).setDepth(1);
+      }
       brick.gridRow=row;brick.gridCol=col;
       brick.hp=hp;brick.maxHp=hp;brick.type=type;brick.powerType=powerType;brick.isBoss=this.stageNumber%10===0&&row<2;
       this.physics.add.existing(brick,true);this.bricks.add(brick);this.totalBricks++;
@@ -596,11 +600,11 @@ class BreakerScene extends Phaser.Scene {
           spikes.fillTriangle(x+halfW-1,sy-1.5,x+halfW-1,sy+1.5,x+halfW+1,sy);
           spikes.strokeTriangle(x+halfW-1,sy-1.5,x+halfW-1,sy+1.5,x+halfW+1,sy);
         }
-        spikes.setDepth(1);
+        spikes.setDepth(2);
       }
       const effectMarks={multiball:"+",double:"×2",life:"♥",pierce:"P",paddle:"↔",none:""};
       const label=type==="powerup"?effectMarks[powerType]:type==="iron"?"◆":hp>1?String(hp):"";
-      if(label)brick.labelText=this.add.text(x,y,label,{fontFamily:"monospace",fontSize:brickH>=13?"8px":brickH>=10?"7px":"6px",fontStyle:"bold",color:"#171a2b"}).setOrigin(.5).setDepth(2);
+      if(label)brick.labelText=this.add.text(x,y,label,{fontFamily:"monospace",fontSize:brickH>=13?"8px":brickH>=10?"7px":"6px",fontStyle:"bold",color:"#171a2b"}).setOrigin(.5).setDepth(type==="iron"?3:2);
     }
   }
   addMazeWalls(){
