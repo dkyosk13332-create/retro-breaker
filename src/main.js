@@ -475,7 +475,7 @@ class BreakerScene extends Phaser.Scene {
       });
     }
     this.updateHud();
-    if(this.bricks.countActive()===0)this.stageClear();
+    if(this.bricks.getChildren().filter(brick=>brick.active&&brick.type!=="iron").length===0)this.stageClear();
   }
   dropPowerup(x,y,type){
     const colors={pierce:0x78e6f0,double:0xf08a3c,multiball:0xf7d66a,life:0xf07878,paddle:0xb69cff};
