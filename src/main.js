@@ -377,7 +377,7 @@ class BreakerScene extends Phaser.Scene {
   create(){
     gameScene=this;
     this.scale.refresh();
-    this.score=0;this.lives=3;this.ended=false;this.launched=false;this.clearComplete=false;this.reviveUsed=false;
+    this.score=0;this.lives=3;this.ended=false;this.launched=false;this.clearComplete=false;
     if(this.gameOverOverlay){this.gameOverOverlay.remove();this.gameOverOverlay=null;}
     this.paddleY=470;
     this.balls=[];this.powerups=[];this.paddleHits=0;this.pierceHits=0;
@@ -799,16 +799,15 @@ class BreakerScene extends Phaser.Scene {
     const balance=panel.querySelector(".gameover-balance");
     const updateOptions=()=>{
       balance.textContent="所持コイン："+saveData.coins.toLocaleString("ja-JP")+"枚";
-      coinButton.disabled=this.reviveUsed||saveData.coins<100;
-      coinButton.textContent=this.reviveUsed?"復帰済み":saveData.coins<100?"コイン不足（100枚必要）":"100コインで復帰";
+      coinButton.disabled=saveData.coins<100;
+      coinButton.textContent=saveData.coins<100?"コイン不足（100枚必要）":"100コインで復帰";
       adButton.textContent="動画広告で復帰（広告連携後）";
     };
     updateOptions();
     coinButton.addEventListener("click",()=>{
-      if(this.reviveUsed||saveData.coins<100)return;
+      if(saveData.coins<100)return;
       saveData.coins-=100;
       persist();
-      this.reviveUsed=true;
       this.resumeAfterRevive();
     });
     adButton.addEventListener("click",()=>{
