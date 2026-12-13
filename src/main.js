@@ -275,7 +275,7 @@ class BreakerScene extends Phaser.Scene {
     this.score=0;this.lives=3;this.ended=false;this.launched=false;this.clearComplete=false;
     this.paddleY=470;
     this.balls=[];this.powerups=[];this.paddleHits=0;this.pierceHits=0;
-    this.paddleBoostUntil=0;this.paddleBaseWidth=78;
+    this.paddleBoostUntil=0;this.paddleBaseWidth=78;this.piercePowerUntil=0;
     this.cameras.main.setBackgroundColor("#151a2d");
     this.drawBackground();
     this.physics.world.setBounds(0,0,WIDTH,HEIGHT);
@@ -330,14 +330,14 @@ class BreakerScene extends Phaser.Scene {
       ball,
       this.bricks,
       this.hitBrick,
-      (_ball,brick)=>!((this.time.now<(ball.pierceUntil||0)||(this.waterPower>0&&ball.pierceRemaining>0))&&brick.type!=="iron"),
+      (_ball,brick)=>!((this.time.now<Math.max(ball.pierceUntil||0,this.piercePowerUntil||0)||(this.waterPower>0&&ball.pierceRemaining>0))&&brick.type!=="iron"),
       this
     );
     this.physics.add.overlap(
       ball,
       this.bricks,
       this.hitBrick,
-      (_ball,brick)=>(this.time.now<(ball.pierceUntil||0)||(this.waterPower>0&&ball.pierceRemaining>0))&&brick.type!=="iron",
+      (_ball,brick)=>(this.time.now<Math.max(ball.pierceUntil||0,this.piercePowerUntil||0)||(this.waterPower>0&&ball.pierceRemaining>0))&&brick.type!=="iron",
       this
     );
     ball.pierceRemaining=this.waterPower||0;
@@ -427,7 +427,7 @@ class BreakerScene extends Phaser.Scene {
     if(ball.lastBrick===brick&&now-(ball.lastBrickAt||0)<180)return;
     ball.lastBrick=brick;ball.lastBrickAt=now;
     if(brick.type==="iron")return;
-    const timedPierce=this.time.now<(ball.pierceUntil||0);
+    const timedPierce=this.time.now<Math.max(ball.pierceUntil||0,this.piercePowerUntil||0);
     const piercing=timedPierce||(this.waterPower>0&&ball.pierceRemaining>0);
     if(piercing&&!timedPierce)ball.pierceRemaining--;
     this.damageBrick(brick,1);
@@ -491,7 +491,7 @@ class BreakerScene extends Phaser.Scene {
     if(!item.active||this.ended)return;
     const type=item.powerType;item.label.destroy();item.destroy();this.powerups=this.powerups.filter(p=>p.active);
     if(type==="pierce"){
-      this.balls.forEach(ball=>ball.pierceUntil=this.time.now+5000);
+      this.piercePowerUntil=this.time.now+5000;this.balls.forEach(ball=>ball.pierceUntil=this.piercePowerUntil);
       this.showStatus("PIERCE! 5 SECONDS");
     }else if(type==="double"){
       const originals=this.balls.filter(ball=>ball.active).slice();
