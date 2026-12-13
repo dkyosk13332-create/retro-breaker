@@ -56,6 +56,7 @@ const ui = {
   gachaResult:document.getElementById("gacha-result"),
   collection:document.getElementById("collection-list"),
   collectionSearch:document.getElementById("collection-search"),
+  collectionElementFilter:document.getElementById("collection-element-filter"),
   collectionProgress:document.getElementById("collection-progress"),
   collectionMore:document.getElementById("collection-more"),
   formationList:document.getElementById("formation-list"),
@@ -209,7 +210,8 @@ function renderCollection(){
   };
   draw(ui.formationList,all.filter(c=>saveData.owned.includes(c.id)),true);
   const query=(ui.collectionSearch?.value||"").trim().toLocaleLowerCase();
-  const matches=all.filter(c=>!query||c.name.toLocaleLowerCase().includes(query)||c.id.toLocaleLowerCase().includes(query));
+  const elementFilter=ui.collectionElementFilter?.value||"all";
+  const matches=all.filter(c=>(elementFilter==="all"||c.element===elementFilter)&&(!query||c.name.toLocaleLowerCase().includes(query)||c.id.toLocaleLowerCase().includes(query)));
   const visible=matches.slice(0,collectionVisibleCount);
   draw(ui.collection,visible,false);
   if(ui.collectionProgress){
@@ -387,6 +389,7 @@ ui.summon.addEventListener("click",()=>requestSummon(1));
 document.querySelectorAll("[data-gacha]").forEach(button=>button.addEventListener("click",()=>setGachaMode(button.dataset.gacha)));
 ui.formationSort.addEventListener("change",()=>{formationSort=ui.formationSort.value;renderCollection();});
   if(ui.collectionSearch)ui.collectionSearch.addEventListener("input",()=>{collectionVisibleCount=100;renderCollection();});
+  if(ui.collectionElementFilter)ui.collectionElementFilter.addEventListener("change",()=>{collectionVisibleCount=100;renderCollection();});
   if(ui.collectionMore)ui.collectionMore.addEventListener("click",()=>{collectionVisibleCount+=100;renderCollection();});
 renderGachaModes();
 setGachaMode("normal");
