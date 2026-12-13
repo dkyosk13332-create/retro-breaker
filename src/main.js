@@ -89,12 +89,14 @@ function renderGameTeam(){
     ui.gameTeam.appendChild(member);
   });
 }
+function getNextStageNumber(){
+  // テストプレイで後半ステージを先にクリアした場合も、その次を解放する。
+  const highestCleared=saveData.cleared.reduce((max,stage)=>Math.max(max,Number(stage)||0),0);
+  return Math.min(50,Math.max(1,highestCleared+1));
+}
 function getMaxUnlockedStage(){
-  const cleared=new Set(saveData.cleared);
-  let next=1;
-  while(next<=50&&cleared.has(next))next++;
-  // テスト用にSTAGE 1〜10は最初から選択可能にする（クリア状況は変更しない）。
-  return Math.min(50,Math.max(10,next));
+  // テスト用にSTAGE 1〜10は最初から選択可能。通常進行は最高クリア済み+1。
+  return Math.min(50,Math.max(10,getNextStageNumber()));
 }
 function renderStageGrid(){
   if(!ui.stagesGrid)return;
@@ -834,7 +836,7 @@ class BreakerScene extends Phaser.Scene {
     const totalReward=scoreCoins+firstClearBonus;
     saveData.coins+=totalReward;
     if(firstClear)saveData.cleared.push(this.stageNumber);
-    selectedStage=Math.min(50,getMaxUnlockedStage());
+    selectedStage=getNextStageNumber();
     persist();
     renderMeta();
     this.showClearScreen({score:this.score,scoreCoins,firstClearBonus,totalReward,firstClear});
