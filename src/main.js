@@ -27,13 +27,15 @@ function loadSave() {
     return {
       coins: (Number.isFinite(saved.coins) ? saved.coins : 0) + (saved.testStarterCoinsGranted ? 0 : 5000),
       testStarterCoinsGranted: true,
+      rareGachaUnlocked: saved.rareGachaUnlocked === true,
+      unownedGachaUnlocked: saved.unownedGachaUnlocked === true,
       cleared: Array.isArray(saved.cleared) ? saved.cleared : [],
       owned: Array.isArray(saved.owned) ? saved.owned : ["A","あ","い","B","7"],
       favorites: Array.isArray(saved.favorites) ? saved.favorites : [],
       equipped: Array.isArray(saved.equipped) ? Array.from({length:5},(_,i)=>saved.equipped[i]||null) : ["A","あ","い","B","7"]
     };
   } catch (_) {
-    return {coins:5000,testStarterCoinsGranted:true,cleared:[],owned:["A","あ","い","B","7"],favorites:[],equipped:["A","あ","い","B","7"]};
+    return {coins:5000,testStarterCoinsGranted:true,rareGachaUnlocked:false,unownedGachaUnlocked:false,cleared:[],owned:["A","あ","い","B","7"],favorites:[],equipped:["A","あ","い","B","7"]};
   }
 }
 const saveData = loadSave();
@@ -211,7 +213,28 @@ function toggleFavorite(id){
   else saveData.favorites.push(id);
   persist();
 }
+function renderGachaModes(){
+  document.querySelectorAll("[data-gacha]").forEach(button=>{
+    const mode=button.dataset.gacha;
+    const unlocked=mode==="normal"||(mode==="rare"?saveData.rareGachaUnlocked:saveData.unownedGachaUnlocked);
+    button.textContent=mode==="normal"?"通常":mode==="rare"?(unlocked?"★3〜★5限定":"★3〜★5限定 🔒 5,000"):(unlocked?"未所持限定":"未所持限定 🔒 5,000");
+    button.classList.toggle("locked-mode",!unlocked);
+  });
+}
 function setGachaMode(mode){
+  if(mode==="rare"&&!saveData.rareGachaUnlocked){
+    if(saveData.coins<5000){ui.gachaResult.textContent="解放には5,000コイン必要だよ！";return;}
+    saveData.coins-=5000;
+    saveData.rareGachaUnlocked=true;
+    persist();
+    renderGachaModes();
+  }else if(mode==="unowned"&&!saveData.unownedGachaUnlocked){
+    if(saveData.coins<5000){ui.gachaResult.textContent="解放には5,000コイン必要だよ！";return;}
+    saveData.coins-=5000;
+    saveData.unownedGachaUnlocked=true;
+    persist();
+    renderGachaModes();
+  }
   gachaMode=mode;
   document.querySelectorAll("[data-gacha]").forEach(b=>b.classList.toggle("active",b.dataset.gacha===mode));
   const cost=mode==="normal"?100:500;
@@ -311,6 +334,7 @@ document.getElementById("watch-reward-ad").addEventListener("click",()=>{
 ui.summon.addEventListener("click",()=>summon(1));
 document.querySelectorAll("[data-gacha]").forEach(button=>button.addEventListener("click",()=>setGachaMode(button.dataset.gacha)));
 ui.formationSort.addEventListener("change",()=>{formationSort=ui.formationSort.value;renderCollection();});
+renderGachaModes();
 setGachaMode("normal");
 ui.summonTen.addEventListener("click",()=>summon(10));
 ui.stageStart.addEventListener("click",()=>{
