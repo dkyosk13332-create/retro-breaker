@@ -4,21 +4,21 @@ const BALL_SPEED = 300;
 const SAVE_KEY = "retro-breaker-save-v1";
 
 const CHARACTERS = [
-  {id:"火",name:"火",rarity:3,strokes:4,element:"fire",desc:"命中したブロックに追加ダメージ"},
-  {id:"水",name:"水",rarity:3,strokes:4,element:"water",desc:"ボールの貫通力を強化"},
-  {id:"木",name:"木",rarity:3,strokes:4,element:"wood",desc:"装備数に応じて分裂までの反射回数を短縮"},
-  {id:"炎",name:"炎",rarity:4,strokes:8,element:"fire",desc:"強い火属性ダメージ"},
-  {id:"森",name:"森",rarity:4,strokes:12,element:"wood",desc:"装備数に応じて分裂までの反射回数を短縮"},
-  {id:"氷",name:"氷",rarity:4,strokes:6,element:"water",desc:"水属性の貫通能力"},
+  {id:"火",name:"火",rarity:3,strokes:4,element:"fire",desc:"ブロックへのダメージアップ"},
+  {id:"水",name:"水",rarity:3,strokes:4,element:"water",desc:"ボールの貫通ブロック数アップ"},
+  {id:"木",name:"木",rarity:3,strokes:4,element:"wood",desc:"パドル反射時にボールを分裂"},
+  {id:"炎",name:"炎",rarity:4,strokes:8,element:"fire",desc:"ブロックへのダメージアップ"},
+  {id:"森",name:"森",rarity:4,strokes:12,element:"wood",desc:"パドル反射時にボールを分裂"},
+  {id:"氷",name:"氷",rarity:4,strokes:6,element:"water",desc:"ボールの貫通ブロック数アップ"},
   {id:"龍",name:"龍",rarity:5,strokes:16,element:"none",desc:"特殊効果なし"},
   {id:"雷",name:"雷",rarity:5,strokes:13,element:"none",desc:""},
   {id:"星",name:"星",rarity:4,strokes:9,element:"none",desc:""},
-  {id:"7",name:"7",rarity:2,strokes:2,element:"score",desc:"スコア倍率1.7倍"},
-  {id:"9",name:"9",rarity:2,strokes:2,element:"score",desc:"スコア倍率1.9倍"},
-  {id:"A",name:"A",rarity:1,strokes:3,element:"none",desc:"標準キャラクター"},
-  {id:"B",name:"B",rarity:1,strokes:2,element:"none",desc:"標準キャラクター"},
-  {id:"あ",name:"あ",rarity:1,strokes:3,element:"none",desc:"標準キャラクター"},
-  {id:"い",name:"い",rarity:1,strokes:2,element:"none",desc:"標準キャラクター"}
+  {id:"7",name:"7",rarity:2,strokes:2,element:"score",desc:"スコア倍率アップ"},
+  {id:"9",name:"9",rarity:2,strokes:2,element:"score",desc:"スコア倍率アップ"},
+  {id:"A",name:"A",rarity:1,strokes:3,element:"none",desc:"パドル延長"},
+  {id:"B",name:"B",rarity:1,strokes:2,element:"none",desc:"パドル延長"},
+  {id:"あ",name:"あ",rarity:1,strokes:3,element:"none",desc:"ライフ＋1"},
+  {id:"い",name:"い",rarity:1,strokes:2,element:"none",desc:"ライフ＋1"}
 ];
 
 function loadSave() {
@@ -118,7 +118,7 @@ function renderFormationEffects(){
   const blastLevel=Math.floor(totalStrokes/40);
   const score=chars.filter(c=>c.element==="score").reduce((m,c)=>m*(1+Number(c.id)/10),1);
   const effects=[];
-  if(fire)effects.push("🔥 火属性：追加ダメージ +"+fire);
+  if(fire)effects.push("🔥 火属性：ブロックへのダメージアップ（"+fire+"体）");
   if(water)effects.push("💧 水属性：貫通ブロック数 +"+water);
   if(wood)effects.push("🌳 木属性：パドル反射 "+Math.max(1,11-wood)+"回ごとに分裂（装備 "+wood+"体）");
   effects.push("合計画数："+totalStrokes+"画　"+(blastLevel>0?"💥 爆破：Lv."+blastLevel:"💥 爆破：未発動"));
