@@ -91,7 +91,8 @@ function getMaxUnlockedStage(){
   const cleared=new Set(saveData.cleared);
   let next=1;
   while(next<=50&&cleared.has(next))next++;
-  return Math.min(50,next);
+  // テスト用にSTAGE 1〜10は最初から選択可能にする（クリア状況は変更しない）。
+  return Math.min(50,Math.max(10,next));
 }
 function renderStageGrid(){
   if(!ui.stagesGrid)return;
