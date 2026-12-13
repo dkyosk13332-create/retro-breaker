@@ -654,7 +654,9 @@ class BreakerScene extends Phaser.Scene {
   addIronGates(){
     // 横・縦・短いゲート。最も下に伸びる縦ゲートの下端が、
     // 最下段ブロックから5ブロック分の間隔を空けるよう配置する。
-    const gateCenterY=this.gimmickBaseY+38;
+    // パドルとの距離を広げるため、アイアンゲート全体を48px上へ移動。
+    // 上下バー同士の間隔やゲートの形状は変更しない。
+    const gateCenterY=this.gimmickBaseY-10;
     const specs=[[104,gateCenterY-31,112,7,0],[256,gateCenterY,7,76,1],[180,gateCenterY+33,58,7,0]];
     this.ironGates=[];
     specs.forEach(([x,y,w,h,orientation])=>{
