@@ -536,7 +536,7 @@ class BreakerScene extends Phaser.Scene {
         }
         spikes.setDepth(1);
       }
-      const effectMarks={multiball:"+",double:"×2",life:"+1",pierce:"P",paddle:"↔",none:""};
+      const effectMarks={multiball:"+",double:"×2",life:"♥",pierce:"P",paddle:"↔",none:""};
       const label=type==="powerup"?effectMarks[powerType]:type==="iron"?"◆":hp>1?String(hp):"";
       if(label)brick.labelText=this.add.text(x,y,label,{fontFamily:"monospace",fontSize:type==="powerup"&&powerType==="double"?"9px":"10px",fontStyle:"bold",color:"#171a2b"}).setOrigin(.5).setDepth(2);
     }
