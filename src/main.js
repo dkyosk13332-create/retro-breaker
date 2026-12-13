@@ -655,7 +655,7 @@ class BreakerScene extends Phaser.Scene {
     this.movingBricks.forEach((brick,index)=>{
       brick.isMovingGimmick=true;
       brick.setStrokeStyle(1,0x78e6d0,1);
-      this.tweens.add({
+      brick.movementTween=this.tweens.add({
         targets:brick,x:{from:Math.max(brick.width/2+10,brick.x-24),to:Math.min(WIDTH-brick.width/2-10,brick.x+24)},
         duration:1900+index*180,ease:"Sine.inOut",yoyo:true,repeat:-1,
         onUpdate:()=>{if(brick.active&&brick.body)brick.body.updateFromGameObject();}
@@ -803,6 +803,8 @@ class BreakerScene extends Phaser.Scene {
     if(!brick.active||this.ended)return;
     const bx=brick.x,by=brick.y,type=brick.type,powerType=brick.powerType;
     if(brick.labelText)brick.labelText.destroy();
+    if(brick.movementTween)brick.movementTween.stop();
+    if(brick.movementMark&&brick.movementMark.active)brick.movementMark.destroy();
     brick.destroy();
     if(type==="powerup"&&powerType!=="none")this.dropPowerup(bx,by,powerType);
     this.score+=Math.round(100*this.scoreMultiplier);
