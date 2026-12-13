@@ -336,7 +336,7 @@ class BreakerScene extends Phaser.Scene {
     this.physics.add.overlap(
       ball,
       this.bricks,
-      this.hitBrick,
+      (piercingBall,brick)=>this.hitBrick(piercingBall,brick,true),
       (_ball,brick)=>(this.time.now<Math.max(ball.pierceUntil||0,this.piercePowerUntil||0)||(this.waterPower>0&&ball.pierceRemaining>0))&&brick.type!=="iron",
       this
     );
@@ -421,15 +421,16 @@ class BreakerScene extends Phaser.Scene {
     clone.body.setVelocity(-source.body.velocity.x,source.body.velocity.y);
     this.showStatus("WOOD SPLIT!");
   }
-  hitBrick(ball,brick){
+  hitBrick(ball,brick,piercingPass=false){
     if(!brick.active||this.ended)return;
     const now=this.time.now;
     if(ball.lastBrick===brick&&now-(ball.lastBrickAt||0)<180)return;
     ball.lastBrick=brick;ball.lastBrickAt=now;
     if(brick.type==="iron")return;
     const timedPierce=this.time.now<Math.max(ball.pierceUntil||0,this.piercePowerUntil||0);
-    const piercing=timedPierce||(this.waterPower>0&&ball.pierceRemaining>0);
-    if(piercing&&!timedPierce)ball.pierceRemaining--;
+    const piercing=piercingPass||timedPierce||(this.waterPower>0&&ball.pierceRemaining>0);
+    if(piercing&&!timedPierce&&this.waterPower>0&&ball.pierceRemaining>0)ball.pierceRemaining--;
+    // 貫通中でも鉄ブロック以外には必ず通常のダメージ処理を適用する。
     this.damageBrick(brick,1);
     if(this.firePower>0&&brick.active){
       for(let tick=1;tick<=this.firePower;tick++){
