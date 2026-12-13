@@ -521,7 +521,6 @@ class BreakerScene extends Phaser.Scene {
     return ball;
   }
   makeBricks(){
-    const cols=16,brickW=19,brickH=9,gapX=2,gapY=3;
     const milestones=[[1,42],[10,80],[20,140],[30,210],[40,300],[50,400]];
     let targetCount=400;
     for(let i=1;i<milestones.length;i++){
@@ -533,17 +532,24 @@ class BreakerScene extends Phaser.Scene {
         break;
       }
     }
+    // ブロック数に合わせて列数と大きさを変える。序盤は大きく、終盤は細かくする。
+    const cols=this.stageNumber<=5?8:this.stageNumber<=14?10:this.stageNumber<=24?12:this.stageNumber<=34?14:16;
+    const gapX=3,gapY=3;
+    const usableWidth=340;
+    const brickW=(usableWidth-gapX*(cols-1))/cols;
+    const brickH=cols<=8?15:cols<=10?13:cols<=12?11:cols<=14?10:9;
     const rows=Math.ceil(targetCount/cols);
     const startX=(WIDTH-(cols*brickW+(cols-1)*gapX))/2+brickW/2;
     // ステージごとに3種類のブロック配置からランダム抽選。
     this.layoutPattern=Phaser.Math.Between(0,2);
     const candidates=[];
+    const center=(cols-1)/2;
     for(let row=0;row<rows;row++)for(let col=0;col<cols;col++){
-      const center=7.5+Math.sin((row+this.stageNumber)*0.72)*2.2;
+      const wave=center+Math.sin((row+this.stageNumber)*0.72)*Math.max(1,cols*0.14);
       let score=0;
-      if(this.layoutPattern===0){score= Math.abs(col-center) <= Math.max(2,7-row*0.22) ? 0 : 1;}
-      else if(this.layoutPattern===1){score= Math.abs(col-(center+((row%2===0)?-2:2))) <= 5.5 ? 0 : 1;}
-      else {score= ((col<5||col>10)&&row%3!==1)||(col>=5&&col<=10&&row%3===1) ? 0 : 1;}
+      if(this.layoutPattern===0){score=Math.abs(col-wave)<=Math.max(1.5,cols*0.44-row*0.12)?0:1;}
+      else if(this.layoutPattern===1){score=Math.abs(col-(wave+((row%2===0)?-Math.max(1,cols*0.13):Math.max(1,cols*0.13))))<=cols*0.34?0:1;}
+      else {score=((col<cols*0.32||col>=cols*0.68)&&row%3!==1)||(col>=cols*0.32&&col<cols*0.68&&row%3===1)?0:1;}
       candidates.push({row,col,score,order:Math.random()});
     }
     candidates.sort((a,b)=>a.score-b.score||a.order-b.order);
@@ -552,7 +558,7 @@ class BreakerScene extends Phaser.Scene {
     for(let row=0;row<rows;row++)for(let col=0;col<cols;col++){
       const cellIndex=row*cols+col;
       if(!selectedCells.has(cellIndex))continue;
-      // 全ステージ共通：14番目のマスにライフ＋1ブロックを必ず配置する。
+      // 全ステージ共通：ライフ＋1ブロックを必ず配置する。
       const guaranteedPowerups={2:"multiball",8:"double",14:"life",20:"pierce",26:"paddle",32:"none"};
       const guaranteedCell=[5,10,17,2,8,14,20,26,32].includes(cellIndex);
       const x=startX+col*(brickW+gapX),y=58+row*(brickH+gapY);
@@ -574,25 +580,26 @@ class BreakerScene extends Phaser.Scene {
         const spikes=this.add.graphics();
         spikes.fillStyle(0x9aa5b7,1);
         spikes.lineStyle(1,0x424b5b,1);
+        const halfW=brickW/2,halfH=brickH/2;
         for(let i=0;i<5;i++){
-          const sx=x-6+i*3;
-          spikes.fillTriangle(sx-1.5,y-4,sx+1.5,y-4,sx,y-6);
-          spikes.strokeTriangle(sx-1.5,y-4,sx+1.5,y-4,sx,y-6);
-          spikes.fillTriangle(sx-1.5,y+4,sx+1.5,y+4,sx,y+6);
-          spikes.strokeTriangle(sx-1.5,y+4,sx+1.5,y+4,sx,y+6);
+          const sx=x-halfW*0.65+i*(brickW*0.325);
+          spikes.fillTriangle(sx-1.5,y-halfH+1,sx+1.5,y-halfH+1,sx,y-halfH-1);
+          spikes.strokeTriangle(sx-1.5,y-halfH+1,sx+1.5,y-halfH+1,sx,y-halfH-1);
+          spikes.fillTriangle(sx-1.5,y+halfH-1,sx+1.5,y+halfH-1,sx,y+halfH+1);
+          spikes.strokeTriangle(sx-1.5,y+halfH-1,sx+1.5,y+halfH-1,sx,y+halfH+1);
         }
         for(let i=0;i<2;i++){
-          const sy=y-2+i*4;
-          spikes.fillTriangle(x-9,sy-1.5,x-9,sy+1.5,x-11,sy);
-          spikes.strokeTriangle(x-9,sy-1.5,x-9,sy+1.5,x-11,sy);
-          spikes.fillTriangle(x+9,sy-1.5,x+9,sy+1.5,x+11,sy);
-          spikes.strokeTriangle(x+9,sy-1.5,x+9,sy+1.5,x+11,sy);
+          const sy=y-halfH*0.35+i*(brickH*0.35);
+          spikes.fillTriangle(x-halfW+1,sy-1.5,x-halfW+1,sy+1.5,x-halfW-1,sy);
+          spikes.strokeTriangle(x-halfW+1,sy-1.5,x-halfW+1,sy+1.5,x-halfW-1,sy);
+          spikes.fillTriangle(x+halfW-1,sy-1.5,x+halfW-1,sy+1.5,x+halfW+1,sy);
+          spikes.strokeTriangle(x+halfW-1,sy-1.5,x+halfW-1,sy+1.5,x+halfW+1,sy);
         }
         spikes.setDepth(1);
       }
       const effectMarks={multiball:"+",double:"×2",life:"♥",pierce:"P",paddle:"↔",none:""};
       const label=type==="powerup"?effectMarks[powerType]:type==="iron"?"◆":hp>1?String(hp):"";
-      if(label)brick.labelText=this.add.text(x,y,label,{fontFamily:"monospace",fontSize:type==="powerup"&&powerType==="double"?"6px":"6px",fontStyle:"bold",color:"#171a2b"}).setOrigin(.5).setDepth(2);
+      if(label)brick.labelText=this.add.text(x,y,label,{fontFamily:"monospace",fontSize:brickH>=13?"8px":brickH>=10?"7px":"6px",fontStyle:"bold",color:"#171a2b"}).setOrigin(.5).setDepth(2);
     }
   }
   addMazeWalls(){
