@@ -728,8 +728,8 @@ class BreakerScene extends Phaser.Scene {
     this.events.once("shutdown",()=>this.events.off("update",updateMovingMarks));
   }
   addWarpGates(){
-    // 1〜3組を抽選し、十分な間隔を空けた候補位置へランダム配置する。
-    const pairCount=Phaser.Math.Between(1,3);
+    // ステージ進行に合わせて組数を増やす。41〜50は1組、51〜60は2組、61以降は最大3組。
+    const pairCount=Math.min(3,Math.floor((this.stageNumber-41)/10)+1);
     const palette=[0x8b7bff,0x62e6ed,0xffa45c];
     const candidates=[];
     const yBase=Phaser.Math.Clamp(this.gimmickBaseY-95,175,315);
