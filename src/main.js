@@ -611,9 +611,10 @@ class BreakerScene extends Phaser.Scene {
     // 迷路壁は壊せない固定障害物。通路を複数残して、反射を使いながら抜け道を探す。
     const wallGroup=this.physics.add.staticGroup();
     const walls=[
-      [92,382,116,8],[268,382,116,8],
-      [62,408,8,52],[150,408,8,52],[210,408,8,52],[298,408,8,52],
-      [106,434,92,8],[242,434,92,8]
+      // 発射位置・パドル周辺を避け、従来位置から上へ60px移動。
+      [92,322,116,8],[268,322,116,8],
+      [62,348,8,52],[150,348,8,52],[210,348,8,52],[298,348,8,52],
+      [106,374,92,8],[242,374,92,8]
     ];
     walls.forEach(([x,y,w,h])=>{
       const wall=this.add.rectangle(x,y,w,h,0x66738d).setStrokeStyle(1,0xb5c3d8).setDepth(2);
@@ -625,7 +626,8 @@ class BreakerScene extends Phaser.Scene {
   }
   addIronGates(){
     // 横・縦・短いゲート。発光レールと警告灯で閉鎖／開放を視認しやすくする。
-    const specs=[[104,374,112,7,0],[256,405,7,76,1],[180,438,58,7,0]];
+    // 発射位置・パドル周辺から距離を取るため、全ゲートを上へ60px移動。
+    const specs=[[104,314,112,7,0],[256,345,7,76,1],[180,378,58,7,0]];
     this.ironGates=[];
     specs.forEach(([x,y,w,h,orientation])=>{
       const glow=this.add.rectangle(x,y,w+8,h+8,0x55cfff,0.12).setStrokeStyle(1,0x55cfff,0.75).setDepth(2);
@@ -682,7 +684,8 @@ class BreakerScene extends Phaser.Scene {
   }
   addWarpGates(){
     // 固定ペアのワープゲート。渦巻くリングと周回エネルギーを描き、速度・方向を保って転送。
-    const specs=[[82,356,0x8b7bff],[278,356,0x62e6ed]];
+    // ボールの初期位置とパドルから離すため、ペア全体を上へ60px移動。
+    const specs=[[82,296,0x8b7bff],[278,296,0x62e6ed]];
     this.warpPortals=[];
     specs.forEach(([x,y,color],index)=>{
       const aura=this.add.circle(x,y,25,color,0.08).setStrokeStyle(1,color,0.8).setDepth(2);
