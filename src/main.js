@@ -723,12 +723,12 @@ class BreakerScene extends Phaser.Scene {
   }
   addStageGimmicks(){
     const unlocked=saveData.unlockedGimmicks||[];
-    // テスト用に選択できる初登場ステージでは、ボスの事前クリア状況に関係なく新ギミックを必ず表示。
-    // 初登場ステージ以降は、対応ボスを倒して解放済みの場合のみ45%で抽選する。
-    if(this.stageNumber===11||(unlocked.includes("maze")&&Math.random()<0.45))this.addMazeWalls();
-    if(this.stageNumber===21||(unlocked.includes("ironGate")&&Math.random()<0.45))this.addIronGates();
-    if(this.stageNumber===31||(unlocked.includes("movingBlocks")&&Math.random()<0.45))this.addMovingBlocks();
-    if(this.stageNumber===41||(unlocked.includes("warpGates")&&Math.random()<0.45))this.addWarpGates();
+    // 初登場ステージは必ず表示。ランダム再登場は初登場ステージより後のステージに限定する。
+    // ボス解放済みでも、それ以前のステージへギミックが逆流しないようにする。
+    if(this.stageNumber===11||(this.stageNumber>11&&unlocked.includes("maze")&&Math.random()<0.45))this.addMazeWalls();
+    if(this.stageNumber===21||(this.stageNumber>21&&unlocked.includes("ironGate")&&Math.random()<0.45))this.addIronGates();
+    if(this.stageNumber===31||(this.stageNumber>31&&unlocked.includes("movingBlocks")&&Math.random()<0.45))this.addMovingBlocks();
+    if(this.stageNumber===41||(this.stageNumber>41&&unlocked.includes("warpGates")&&Math.random()<0.45))this.addWarpGates();
   }
   movePaddle(x){
     if(!this.paddle||this.ended)return;
