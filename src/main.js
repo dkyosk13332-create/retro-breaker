@@ -323,6 +323,8 @@ class BreakerScene extends Phaser.Scene {
     this.paddle=this.add.rectangle(WIDTH/2,this.paddleY,this.paddleBaseWidth,12,0x78e6d0);
     this.physics.add.existing(this.paddle,true);
     this.bricks=this.physics.add.staticGroup();
+    this.bossObstacles=this.physics.add.staticGroup();
+    this.boss=null;this.bossHp=0;this.bossMaxHp=0;this.bossActive=false;
     this.makeBricks();
     this.createBall(WIDTH/2,this.paddleY-16,false);
     this.input.on("pointermove",p=>this.movePaddle(p.x));
@@ -365,6 +367,8 @@ class BreakerScene extends Phaser.Scene {
     ball.body.setCircle(7);ball.body.setCollideWorldBounds(true);ball.body.setBounce(1,1);
     ball.body.onWorldBounds=true;ball.body.setVelocity(0,0);
     this.physics.add.collider(ball,this.paddle,this.hitPaddle,null,this);
+    if(this.bossObstacles)this.physics.add.collider(ball,this.bossObstacles);
+    if(this.bossActive&&this.boss)this.physics.add.collider(ball,this.boss,()=>this.hitBoss(ball),null,this);
     // 通常の衝突判定は、貫通中のボールと鉄ブロック以外のブロックでは無効化する。
     // その間は overlap でダメージだけを与え、ボールの進行方向を妨げない。
     this.physics.add.collider(
@@ -533,7 +537,70 @@ class BreakerScene extends Phaser.Scene {
       }
     }
     this.updateHud();
-    if(this.bricks.getChildren().filter(brick=>brick.active&&brick.type!=="iron").length===0)this.stageClear();
+    if(this.bricks.getChildren().filter(brick=>brick.active&&brick.type!=="iron").length===0){
+      if(this.stageNumber%10===0&&!this.bossActive)this.startBossBattle();
+      else if(!this.bossActive)this.stageClear();
+    }
+  }
+  startBossBattle(){
+    if(this.bossActive||this.ended)return;
+    this.bossActive=true;this.launched=false;
+    this.balls.forEach(ball=>{if(ball.active)ball.body.setVelocity(0,0);});
+    this.powerups.forEach(item=>{if(item.active){if(item.label)item.label.destroy();item.destroy();}});
+    this.powerups=[];
+    this.bossMaxHp=30;this.bossHp=this.bossMaxHp;
+    this.boss=this.add.rectangle(WIDTH/2,112,104,48,0xa74465).setStrokeStyle(3,0xf7d66a);
+    this.physics.add.existing(this.boss);
+    this.boss.body.setAllowGravity(false);this.boss.body.setImmovable(true);
+    this.boss.setDepth(4);
+    this.bossEyes=this.add.text(WIDTH/2,111,"◈  ◈",{fontFamily:"monospace",fontSize:"17px",fontStyle:"bold",color:"#fff1a8"}).setOrigin(.5).setDepth(5);
+    this.bossLabel=this.add.text(WIDTH/2,73,"BOSS",{fontFamily:"monospace",fontSize:"13px",fontStyle:"bold",color:"#f7d66a"}).setOrigin(.5).setDepth(5);
+    this.bossHpBack=this.add.rectangle(WIDTH/2,145,150,9,0x343c5e).setDepth(5);
+    this.bossHpBar=this.add.rectangle(WIDTH/2-75,145,150,7,0xf07878).setOrigin(0,.5).setDepth(6);
+    this.tweens.add({targets:this.boss,x:{from:WIDTH/2-92,to:WIDTH/2+92},duration:2400,ease:"Sine.inOut",yoyo:true,repeat:-1,onUpdate:()=>{if(this.boss&&this.boss.body)this.boss.body.updateFromGameObject();if(this.bossEyes&&this.boss)this.bossEyes.setPosition(this.boss.x,this.boss.y-1);if(this.bossHpBack)this.bossHpBack.setPosition(this.boss.x,145);if(this.bossHpBar)this.bossHpBar.setPosition(this.boss.x-75,145);if(this.bossLabel)this.bossLabel.setPosition(this.boss.x,73);}});
+    this.balls.forEach(ball=>{if(ball.active)this.physics.add.collider(ball,this.boss,()=>this.hitBoss(ball),null,this);});
+    this.bossAttackTimer=this.time.addEvent({delay:2800,callback:()=>this.spawnBossObstacles(),callbackScope:this,loop:true});
+    this.launched=true;
+    this.balls.forEach(ball=>{if(ball.active)ball.body.setVelocity(BALL_SPEED*.58,-BALL_SPEED*.81);});
+    this.showStatus("BOSS APPEARED! BREAK THE BOSS!");
+    const flash=this.add.rectangle(WIDTH/2,HEIGHT/2,300,58,0x101323,.92).setStrokeStyle(2,0xf07878).setDepth(10);
+    const flashText=this.add.text(WIDTH/2,HEIGHT/2,"BOSS BATTLE!",{fontFamily:"monospace",fontSize:"20px",fontStyle:"bold",color:"#f7d66a"}).setOrigin(.5).setDepth(11);
+    this.time.delayedCall(1100,()=>{flash.destroy();flashText.destroy();});
+  }
+  spawnBossObstacles(){
+    if(!this.bossActive||this.ended)return;
+    const count=Phaser.Math.Between(2,3);
+    for(let i=0;i<count;i++){
+      const x=Phaser.Math.Between(42,WIDTH-42),y=Phaser.Math.Between(205,325);
+      const obstacle=this.add.rectangle(x,y,Phaser.Math.Between(42,66),11,0x78a9f5).setStrokeStyle(2,0xc3e2ff).setDepth(3);
+      this.physics.add.existing(obstacle,true);
+      this.bossObstacles.add(obstacle);
+      this.time.delayedCall(2200,()=>{if(obstacle.active){this.bossObstacles.remove(obstacle);obstacle.destroy();}});
+    }
+    this.showStatus("BOSS SUMMONED OBSTACLES!");
+  }
+  hitBoss(ball){
+    if(!this.bossActive||this.ended||!this.boss||!this.boss.active)return;
+    const now=this.time.now;
+    if(ball.lastBossHitAt&&now-ball.lastBossHitAt<220)return;
+    ball.lastBossHitAt=now;
+    this.bossHp-=1+this.firePower;
+    this.boss.setFillStyle(0xf7d66a);
+    this.time.delayedCall(100,()=>{if(this.boss&&this.boss.active)this.boss.setFillStyle(0xa74465);});
+    const ratio=Math.max(0,this.bossHp/this.bossMaxHp);
+    this.bossHpBar.setDisplaySize(150*ratio,7);
+    this.showStatus("BOSS HP "+Math.max(0,this.bossHp)+" / "+this.bossMaxHp);
+    if(this.bossHp<=0)this.defeatBoss();
+  }
+  defeatBoss(){
+    if(this.ended)return;
+    this.bossActive=false;
+    if(this.bossAttackTimer)this.bossAttackTimer.remove(false);
+    [this.boss,this.bossEyes,this.bossLabel,this.bossHpBack,this.bossHpBar].forEach(o=>{if(o&&o.active)o.destroy();});
+    this.bossObstacles.getChildren().slice().forEach(o=>o.destroy());
+    this.add.circle(WIDTH/2,112,68,0xf7d66a,.3).setDepth(4);
+    this.time.delayedCall(350,()=>this.stageClear());
+    this.showStatus("BOSS DEFEATED!");
   }
   dropPowerup(x,y,type){
     const colors={pierce:0x78e6f0,double:0xf08a3c,multiball:0xf7d66a,life:0xf07878,paddle:0xb69cff};
