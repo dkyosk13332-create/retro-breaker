@@ -462,9 +462,9 @@ class BreakerScene extends Phaser.Scene {
   }
   createBall(x,y,extra){
     const piercingNow=this.time.now<(this.piercePowerUntil||0);
-    const ball=this.add.circle(x,y,7,piercingNow?0x78e6f0:0xffe28a);
+    const ball=this.add.circle(x,y,4,piercingNow?0x78e6f0:0xffe28a);
     this.physics.add.existing(ball);
-    ball.body.setCircle(7);ball.body.setCollideWorldBounds(true);ball.body.setBounce(1,1);
+    ball.body.setCircle(4);ball.body.setCollideWorldBounds(true);ball.body.setBounce(1,1);
     ball.body.onWorldBounds=true;ball.body.setVelocity(0,0);
     this.physics.add.collider(ball,this.paddle,this.hitPaddle,null,this);
     if(this.bossObstacles)this.physics.add.collider(ball,this.bossObstacles);
@@ -491,17 +491,27 @@ class BreakerScene extends Phaser.Scene {
     return ball;
   }
   makeBricks(){
-    const colors=[0xf07878,0xf7b267,0xf7d66a,0x78e6d0,0x78a9f5,0xb69cff];
-    const cols=7,rows=Math.min(6+Math.floor((this.stageNumber-1)/8),8),brickW=42,brickH=17,gapX=4,gapY=6;
+    const cols=16,brickW=19,brickH=9,gapX=2,gapY=3;
+    const milestones=[[1,42],[10,80],[20,140],[30,210],[40,300],[50,400]];
+    let targetCount=400;
+    for(let i=1;i<milestones.length;i++){
+      const [stageB,countB]=milestones[i];
+      if(this.stageNumber<=stageB){
+        const [stageA,countA]=milestones[i-1];
+        const ratio=(this.stageNumber-stageA)/(stageB-stageA);
+        targetCount=Math.round(countA+(countB-countA)*ratio);
+        break;
+      }
+    }
+    const rows=Math.ceil(targetCount/cols);
     const startX=(WIDTH-(cols*brickW+(cols-1)*gapX))/2+brickW/2;
     this.totalBricks=0;
     for(let row=0;row<rows;row++)for(let col=0;col<cols;col++){
       const cellIndex=row*cols+col;
-      // 全ステージ共通：cellIndex 14 にライフ＋1ブロックを必ず配置する。
-      // rows は最低6行なので、このセルは必ず生成され、スキップ対象にもならない。
+      if(cellIndex>=targetCount)continue;
+      // 全ステージ共通：14番目のマスにライフ＋1ブロックを必ず配置する。
       const guaranteedPowerups={2:"multiball",8:"double",14:"life",20:"pierce",26:"paddle",32:"none"};
       const guaranteedCell=[5,10,17,2,8,14,20,26,32].includes(cellIndex);
-      if((row+col+this.stageNumber)%13===0&&this.stageNumber>2&&!guaranteedCell)continue;
       const x=startX+col*(brickW+gapX),y=58+row*(brickH+gapY);
       const baseHp=this.stageNumber%10===0 ? (row<2?5:3) : (this.stageNumber<3?1:1+Math.floor((this.stageNumber-1)/12)+(row%3===0?1:0));
       let type="normal";
@@ -538,7 +548,7 @@ class BreakerScene extends Phaser.Scene {
       }
       const effectMarks={multiball:"+",double:"×2",life:"♥",pierce:"P",paddle:"↔",none:""};
       const label=type==="powerup"?effectMarks[powerType]:type==="iron"?"◆":hp>1?String(hp):"";
-      if(label)brick.labelText=this.add.text(x,y,label,{fontFamily:"monospace",fontSize:type==="powerup"&&powerType==="double"?"9px":"10px",fontStyle:"bold",color:"#171a2b"}).setOrigin(.5).setDepth(2);
+      if(label)brick.labelText=this.add.text(x,y,label,{fontFamily:"monospace",fontSize:type==="powerup"&&powerType==="double"?"6px":"6px",fontStyle:"bold",color:"#171a2b"}).setOrigin(.5).setDepth(2);
     }
   }
   movePaddle(x){
@@ -631,11 +641,10 @@ class BreakerScene extends Phaser.Scene {
           }
         }
       }
+      const sourceRow=brick.gridRow,sourceCol=brick.gridCol;
       const targets=this.bricks.getChildren().slice();
       for(const [dx,dy] of offsets){
-        const targetX=bx+dx*46;
-        const targetY=by+dy*23;
-        const target=targets.find(other=>other.active&&other.type!=="iron"&&Math.abs(other.x-targetX)<2&&Math.abs(other.y-targetY)<2);
+        const target=targets.find(other=>other.active&&other.type!=="iron"&&other.gridRow===sourceRow+dy&&other.gridCol===sourceCol+dx);
         if(target)this.damageBrick(target,this.blastDamage,true);
       }
     }
