@@ -497,6 +497,7 @@ class BreakerScene extends Phaser.Scene {
     this.physics.add.collider(ball,this.paddle,this.hitPaddle,null,this);
     if(this.mazeWalls)this.physics.add.collider(ball,this.mazeWalls);
     if(this.ironGates)this.ironGates.forEach(gate=>this.physics.add.collider(ball,gate));
+    if(this.warpPortals)this.warpPortals.forEach(portal=>this.physics.add.overlap(ball,portal,(hitBall,source)=>this.warpBall(hitBall,source),null,this));
     if(this.bossObstacles)this.physics.add.collider(ball,this.bossObstacles,(hitBall,obstacle)=>this.hitBossAidBlock(hitBall,obstacle),null,this);
     if(this.bossActive&&this.boss)this.physics.add.collider(ball,this.boss,()=>this.hitBoss(ball),null,this);
     // 通常の衝突判定は、貫通中のボールと鉄ブロック以外のブロックでは無効化する。
@@ -646,15 +647,63 @@ class BreakerScene extends Phaser.Scene {
     };
     this.ironGateTimer=this.time.delayedCall(2000,()=>setGateState(true));
   }
+  addMovingBlocks(){
+    // 通常ブロックの一部を左右に往復移動させる。破壊可能で、移動中も当たり判定を追従させる。
+    const candidates=this.bricks.getChildren().filter(brick=>brick.active&&brick.type!=="iron"&&brick.y>=110&&brick.y<=285);
+    Phaser.Utils.Array.Shuffle(candidates);
+    this.movingBricks=candidates.slice(0,Math.min(4,candidates.length));
+    this.movingBricks.forEach((brick,index)=>{
+      brick.isMovingGimmick=true;
+      brick.setStrokeStyle(1,0x78e6d0,1);
+      this.tweens.add({
+        targets:brick,x:{from:Math.max(brick.width/2+10,brick.x-24),to:Math.min(WIDTH-brick.width/2-10,brick.x+24)},
+        duration:1900+index*180,ease:"Sine.inOut",yoyo:true,repeat:-1,
+        onUpdate:()=>{if(brick.active&&brick.body)brick.body.updateFromGameObject();}
+      });
+      brick.movementMark=this.add.text(brick.x,brick.y,"↔",{fontFamily:"monospace",fontSize:"8px",fontStyle:"bold",color:"#10202a"}).setOrigin(.5).setDepth(3);
+    });
+    this.events.on("update",()=>{
+      if(this.movingBricks)this.movingBricks.forEach(brick=>{
+        if(brick.active&&brick.movementMark)brick.movementMark.setPosition(brick.x,brick.y);
+        else if(brick.movementMark&&brick.movementMark.active)brick.movementMark.destroy();
+      });
+    });
+  }
+  addWarpGates(){
+    // 固定ペアのワープゲート。ボールの速度・方向を保って反対側へ移動する。
+    const specs=[[82,356,0x8b7bff],[278,356,0x62e6ed]];
+    this.warpPortals=[];
+    specs.forEach(([x,y,color],index)=>{
+      const halo=this.add.circle(x,y,19,color,.18).setStrokeStyle(3,color,1).setDepth(3);
+      const core=this.add.circle(x,y,10,0x151a2d,1).setStrokeStyle(2,0xffffff,1).setDepth(4);
+      this.physics.add.existing(core,true);
+      core.gimmickType="warp-portal";
+      core.portalIndex=index;
+      core.halo=halo;
+      this.warpPortals.push(core);
+      this.tweens.add({targets:halo,scale:1.18,alpha:.35,duration:700,yoyo:true,repeat:-1,ease:"Sine.inOut"});
+    });
+  }
+  warpBall(ball,source){
+    if(!ball.active||!source.active||this.ended||this.time.now<(ball.warpCooldownUntil||0))return;
+    const destination=this.warpPortals.find(portal=>portal!==source&&portal.active);
+    if(!destination)return;
+    const velocity=ball.body.velocity.clone();
+    const direction=velocity.length()>0?velocity.clone().normalize():new Phaser.Math.Vector2(0,-1);
+    const offset=direction.scale(25);
+    ball.setPosition(destination.x+offset.x,destination.y+offset.y);
+    ball.body.reset(ball.x,ball.y);
+    ball.body.setVelocity(velocity.x,velocity.y);
+    ball.warpCooldownUntil=this.time.now+650;
+    this.showStatus("WARP!");
+  }
   addStageGimmicks(){
     const unlocked=saveData.unlockedGimmicks||[];
-    // 新ギミックの初登場ステージでは必ず出現。以降は解放済みギミックがランダム出現する。
-    if(unlocked.includes("maze")){
-      if(this.stageNumber===11||Math.random()<0.45)this.addMazeWalls();
-    }
-    if(unlocked.includes("ironGate")){
-      if(this.stageNumber===21||Math.random()<0.45)this.addIronGates();
-    }
+    // 初登場ステージでは必ず出現。解放後は各ギミックが独立してランダム出現する。
+    if(unlocked.includes("maze")&&(this.stageNumber===11||Math.random()<0.45))this.addMazeWalls();
+    if(unlocked.includes("ironGate")&&(this.stageNumber===21||Math.random()<0.45))this.addIronGates();
+    if(unlocked.includes("movingBlocks")&&(this.stageNumber===31||Math.random()<0.45))this.addMovingBlocks();
+    if(unlocked.includes("warpGates")&&(this.stageNumber===41||Math.random()<0.45))this.addWarpGates();
   }
   movePaddle(x){
     if(!this.paddle||this.ended)return;
@@ -926,6 +975,8 @@ class BreakerScene extends Phaser.Scene {
     if(firstClear)saveData.cleared.push(this.stageNumber);
     if(firstClear&&this.stageNumber===10&&!saveData.unlockedGimmicks.includes("maze"))saveData.unlockedGimmicks.push("maze");
     if(firstClear&&this.stageNumber===20&&!saveData.unlockedGimmicks.includes("ironGate"))saveData.unlockedGimmicks.push("ironGate");
+    if(firstClear&&this.stageNumber===30&&!saveData.unlockedGimmicks.includes("movingBlocks"))saveData.unlockedGimmicks.push("movingBlocks");
+    if(firstClear&&this.stageNumber===40&&!saveData.unlockedGimmicks.includes("warpGates"))saveData.unlockedGimmicks.push("warpGates");
     selectedStage=getNextStageNumber();
     persist();
     renderMeta();
