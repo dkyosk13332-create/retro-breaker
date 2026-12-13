@@ -127,7 +127,7 @@ function renderFormationEffects(){
   const water=chars.filter(c=>c.element==="water").length;
   const wood=chars.filter(c=>c.element==="wood").length;
   const totalStrokes=chars.reduce((n,c)=>n+c.strokes,0);
-  const blastLevel=Math.floor(totalStrokes/40);
+  const blastLevel=Math.min(5,Math.max(0,Math.floor((totalStrokes-35)/5)));
   const score=chars.filter(c=>c.element==="score").reduce((m,c)=>m*(1+Number(c.id)/10),1);
   const effects=[];
   if(fire)effects.push("🔥 火属性：ブロックへのダメージアップ（"+fire+"体）");
@@ -331,8 +331,8 @@ class BreakerScene extends Phaser.Scene {
     this.waterPower=chars.filter(c=>c.element==="water").length;
     this.woodPower=chars.filter(c=>c.element==="wood").length;
     const totalStrokes=chars.reduce((n,c)=>n+c.strokes,0);
-    this.blastLevel=Math.floor(totalStrokes/40);
-    this.blastPower=this.blastLevel>0?totalStrokes:0;
+    this.blastLevel=Math.min(5,Math.max(0,Math.floor((totalStrokes-35)/5)));
+    this.blastDamage=1+this.firePower;
     this.scoreMultiplier=chars.filter(c=>c.element==="score").reduce((m,c)=>m*(1+Number(c.id)/10),1);
     this.scoreMultiplier=Math.max(1,this.scoreMultiplier);
     if(this.balls)this.balls.forEach(ball=>ball.pierceRemaining=this.waterPower);
@@ -489,11 +489,27 @@ class BreakerScene extends Phaser.Scene {
     brick.destroy();
     if(type==="powerup"&&powerType!=="none")this.dropPowerup(bx,by,powerType);
     this.score+=Math.round(100*this.scoreMultiplier);
-    if(this.blastPower>0){
-      const radius=Math.min(95,24+this.blastPower*2);
-      this.bricks.getChildren().slice().forEach(other=>{
-        if(other.active&&Phaser.Math.Distance.Between(bx,by,other.x,other.y)<=radius)this.damageBrick(other,Math.max(1,Math.floor(this.blastPower/8)),true);
-      });
+    // 爆破は通常破壊時だけ発動。爆破で壊れたブロックからは連鎖しない。
+    if(!fromExplosion&&this.blastLevel>0){
+      const offsets=[];
+      if(this.blastLevel===1) offsets.push([0,-1]);
+      else if(this.blastLevel===2) offsets.push([0,-1],[0,1]);
+      else if(this.blastLevel===3) offsets.push([0,-1],[0,1],[-1,0],[1,0]);
+      else {
+        const radius=this.blastLevel===4?1:2;
+        for(let dy=-radius;dy<=radius;dy++){
+          for(let dx=-radius;dx<=radius;dx++){
+            if(dx!==0||dy!==0)offsets.push([dx,dy]);
+          }
+        }
+      }
+      const targets=this.bricks.getChildren().slice();
+      for(const [dx,dy] of offsets){
+        const targetX=bx+dx*46;
+        const targetY=by+dy*23;
+        const target=targets.find(other=>other.active&&other.type!=="iron"&&Math.abs(other.x-targetX)<2&&Math.abs(other.y-targetY)<2);
+        if(target)this.damageBrick(target,this.blastDamage,true);
+      }
     }
     this.updateHud();
     if(this.bricks.getChildren().filter(brick=>brick.active&&brick.type!=="iron").length===0)this.stageClear();
