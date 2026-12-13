@@ -223,26 +223,51 @@ function renderGachaModes(){
     button.classList.toggle("locked-mode",!unlocked);
   });
 }
-function setGachaMode(mode){
-  if(mode==="rare"&&!saveData.rareGachaUnlocked){
-    if(saveData.coins<5000){ui.gachaResult.textContent="解放には5,000コイン必要だよ！";return;}
-    saveData.coins-=5000;
-    saveData.rareGachaUnlocked=true;
-    persist();
-    renderGachaModes();
-  }else if(mode==="unowned"&&!saveData.unownedGachaUnlocked){
-    if(saveData.coins<5000){ui.gachaResult.textContent="解放には5,000コイン必要だよ！";return;}
-    saveData.coins-=5000;
-    saveData.unownedGachaUnlocked=true;
-    persist();
-    renderGachaModes();
-  }
+function confirmAction(title,message,confirmLabel,onConfirm){
+  const overlay=document.createElement("div");
+  overlay.className="confirm-overlay";
+  overlay.innerHTML='<section class="confirm-dialog" role="dialog" aria-modal="true"><div class="confirm-kicker">CONFIRM</div><h2></h2><p></p><div class="confirm-actions"><button type="button" class="confirm-cancel">やめる</button><button type="button" class="confirm-ok"></button></div></section>';
+  overlay.querySelector("h2").textContent=title;
+  overlay.querySelector("p").textContent=message;
+  overlay.querySelector(".confirm-ok").textContent=confirmLabel;
+  const close=()=>overlay.remove();
+  overlay.querySelector(".confirm-cancel").addEventListener("click",close);
+  overlay.querySelector(".confirm-ok").addEventListener("click",()=>{close();onConfirm();});
+  overlay.addEventListener("click",event=>{if(event.target===overlay)close();});
+  document.body.appendChild(overlay);
+}
+function activateGachaMode(mode){
   gachaMode=mode;
   document.querySelectorAll("[data-gacha]").forEach(b=>b.classList.toggle("active",b.dataset.gacha===mode));
   const cost=mode==="normal"?100:500;
   ui.summonLabel.textContent="1回 · "+cost+" COIN";
   ui.summonTenLabel.textContent="10連 · "+cost*9+" COIN";
   ui.gachaResult.textContent=mode==="normal"?"通常ガチャ":mode==="rare"?"★3〜★5限定ガチャ":"未入手キャラ限定ガチャ";
+}
+function setGachaMode(mode){
+  const unlocked=mode==="normal"||(mode==="rare"?saveData.rareGachaUnlocked:saveData.unownedGachaUnlocked);
+  if(!unlocked){
+    if(saveData.coins<5000){ui.gachaResult.textContent="解放には5,000コイン必要だよ！";return;}
+    const modeName=mode==="rare"?"★3〜★5限定ガチャ":"未入手キャラ限定ガチャ";
+    confirmAction("ガチャモードを解放する？",modeName+"を解放するには5,000コイン必要だよ。解放後は何度でも利用できるよ。","5,000コインで解放",()=>{
+      if(saveData.coins<5000){ui.gachaResult.textContent="コインが足りないよ！";return;}
+      saveData.coins-=5000;
+      if(mode==="rare")saveData.rareGachaUnlocked=true;
+      else saveData.unownedGachaUnlocked=true;
+      persist();
+      renderGachaModes();
+      activateGachaMode(mode);
+    });
+    return;
+  }
+  activateGachaMode(mode);
+}
+function requestSummon(count){
+  const cost=(gachaMode==="normal"?100:500)*(count===10?9:1);
+  if(saveData.coins<cost){ui.gachaResult.textContent="コインが足りないよ！";return;}
+  confirmAction(count===10?"10連ガチャを引く？":"ガチャを1回引く？",
+    (gachaMode==="normal"?"通常":gachaMode==="rare"?"★3〜★5限定":"未入手限定")+"ガチャを引くために "+cost.toLocaleString("ja-JP")+" コインを使うよ。現在の所持コイン："+saveData.coins.toLocaleString("ja-JP")+"枚。",
+    "引く",()=>summon(count));
 }
 function summon(count) {
   const cost=(gachaMode==="normal"?100:500)*(count===10?9:1);
@@ -333,12 +358,12 @@ document.getElementById("watch-reward-ad").addEventListener("click",()=>{
   const message=document.getElementById("shop-message");
   if(message)message.textContent="動画広告は広告配信サービスとの連携後に視聴・コイン獲得できるよ！";
 });
-ui.summon.addEventListener("click",()=>summon(1));
+ui.summon.addEventListener("click",()=>requestSummon(1));
 document.querySelectorAll("[data-gacha]").forEach(button=>button.addEventListener("click",()=>setGachaMode(button.dataset.gacha)));
 ui.formationSort.addEventListener("change",()=>{formationSort=ui.formationSort.value;renderCollection();});
 renderGachaModes();
 setGachaMode("normal");
-ui.summonTen.addEventListener("click",()=>summon(10));
+ui.summonTen.addEventListener("click",()=>requestSummon(10));
 ui.stageStart.addEventListener("click",()=>{
   showScreen("game");
   if(gameScene) gameScene.scene.restart({stage:selectedStage});
