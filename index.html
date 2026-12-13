@@ -8,6 +8,7 @@
   <title>RETRO BREAKER</title>
   <link rel="stylesheet" href="./style.css">
   <script src="https://cdn.jsdelivr.net/npm/phaser@3.90.0/dist/phaser.min.js"></script>
+  <script defer src="./src/characters-data.js"></script>
   <script defer src="./src/main.js"></script>
 </head>
 <body>
@@ -43,7 +44,10 @@
   </section>
   <section id="screen-collection" class="screen content-screen">
     <div class="screen-heading"><span>03 / ARCHIVE</span><h2>CHARACTER BOOK</h2><p>出会ったキャラクターと能力を確認しよう。</p></div>
+    <p id="collection-progress" class="collection-progress"></p>
+    <input id="collection-search" class="collection-search" type="search" placeholder="キャラクター名で検索" aria-label="キャラクター名で検索">
     <div id="collection-list" class="collection-list"></div>
+    <button id="collection-more" class="collection-more" type="button">もっと表示</button>
   </section>
   <section id="screen-shop" class="screen content-screen">
     <div class="screen-heading"><span>04 / SHOP</span><h2>COIN SHOP</h2><p>コインを購入するか、広告を見て無料で獲得しよう。</p></div>
