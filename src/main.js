@@ -648,9 +648,13 @@ class BreakerScene extends Phaser.Scene {
   }
   addStageGimmicks(){
     const unlocked=saveData.unlockedGimmicks||[];
-    // 解放済みのギミックだけが、それ以降のステージにランダム出現する。
-    if(unlocked.includes("maze")&&Math.random()<0.45)this.addMazeWalls();
-    if(unlocked.includes("ironGate")&&Math.random()<0.45)this.addIronGates();
+    // 新ギミックの初登場ステージでは必ず出現。以降は解放済みギミックがランダム出現する。
+    if(unlocked.includes("maze")){
+      if(this.stageNumber===11||Math.random()<0.45)this.addMazeWalls();
+    }
+    if(unlocked.includes("ironGate")){
+      if(this.stageNumber===21||Math.random()<0.45)this.addIronGates();
+    }
   }
   movePaddle(x){
     if(!this.paddle||this.ended)return;
