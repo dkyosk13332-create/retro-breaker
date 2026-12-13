@@ -422,6 +422,14 @@ class BreakerScene extends Phaser.Scene {
   init(data){this.stageNumber=data.stage||selectedStage;}
   create(){
     gameScene=this;
+    // Scene.restart() reuses this Scene instance, so clear every gimmick reference
+    // before building the next stage.
+    this.mazeWalls=null;
+    this.ironGates=null;
+    this.ironGatesOpen=false;
+    this.ironGateTimer=null;
+    this.movingBricks=null;
+    this.warpPortals=null;
     this.scale.refresh();
     this.score=0;this.lives=Math.min(9,3+equippedCharacters().filter(c=>c.element==="life").length);this.ended=false;this.launched=false;this.clearComplete=false;
     if(this.gameOverOverlay){this.gameOverOverlay.remove();this.gameOverOverlay=null;}
@@ -441,8 +449,10 @@ class BreakerScene extends Phaser.Scene {
     this.makeBricks();
     this.addStageGimmicks();
     this.createBall(WIDTH/2,this.paddleY-16,false);
-    this.input.on("pointermove",p=>this.movePaddle(p.x));
-    this.input.on("pointerdown",p=>{this.movePaddle(p.x);this.startOrRestart();});
+    const handlePointerMove=p=>this.movePaddle(p.x);
+    const handlePointerDown=p=>{this.movePaddle(p.x);this.startOrRestart();};
+    this.input.on("pointermove",handlePointerMove);
+    this.input.on("pointerdown",handlePointerDown);
     // ゲーム画面内のキャンバス外や上下の余白でも、画面のどこを触ってもパドルを操作できる。
     const handleScreenPointerMove=event=>{
       if(gameScene!==this||!document.getElementById("screen-game")?.classList.contains("active"))return;
@@ -453,10 +463,21 @@ class BreakerScene extends Phaser.Scene {
       this.movePaddle(gameX);
     };
     document.addEventListener("pointermove",handleScreenPointerMove,{passive:false});
-    this.events.once("shutdown",()=>document.removeEventListener("pointermove",handleScreenPointerMove));
-    this.input.keyboard.on("keydown-LEFT",()=>this.movePaddle(this.paddle.x-24));
-    this.input.keyboard.on("keydown-RIGHT",()=>this.movePaddle(this.paddle.x+24));
-    this.input.keyboard.on("keydown-SPACE",()=>this.startOrRestart());
+    const handleLeft=()=>this.movePaddle(this.paddle.x-24);
+    const handleRight=()=>this.movePaddle(this.paddle.x+24);
+    const handleSpace=()=>this.startOrRestart();
+    this.input.keyboard.on("keydown-LEFT",handleLeft);
+    this.input.keyboard.on("keydown-RIGHT",handleRight);
+    this.input.keyboard.on("keydown-SPACE",handleSpace);
+    this.events.once("shutdown",()=>{
+      document.removeEventListener("pointermove",handleScreenPointerMove);
+      this.input.off("pointermove",handlePointerMove);
+      this.input.off("pointerdown",handlePointerDown);
+      this.input.keyboard.off("keydown-LEFT",handleLeft);
+      this.input.keyboard.off("keydown-RIGHT",handleRight);
+      this.input.keyboard.off("keydown-SPACE",handleSpace);
+      if(this.ironGateTimer){this.ironGateTimer.remove(false);this.ironGateTimer=null;}
+    });
     this.updateHud();this.showStatus("STAGE "+this.stageNumber+"  •  TAP TO START");
     this.add.text(WIDTH/2,25,this.stageNumber%10===0?"★ BOSS STAGE "+this.stageNumber:"STAGE "+this.stageNumber,{
       fontFamily:"monospace",fontSize:"12px",fontStyle:"bold",color:"#f7d66a"
@@ -649,8 +670,9 @@ class BreakerScene extends Phaser.Scene {
       this.ironGatesOpen=isOpen;
       this.ironGates.forEach(gate=>{
         if(!gate.active)return;
-        if(isOpen)gate.disableBody(true,true);
-        else gate.enableBody(false,gate.x,gate.y,true,true);
+        // Gates use StaticBody: disable/enable are World operations, not Body methods.
+        if(isOpen)this.physics.world.disableBody(gate.body);
+        else this.physics.world.enableBody(gate);
         gate.setAlpha(isOpen?0.22:1);
         if(gate.gateGlow)gate.gateGlow.setAlpha(isOpen?0.05:0.75);
         if(gate.gateLabel)gate.gateLabel.setAlpha(isOpen?0.18:1);
@@ -677,12 +699,14 @@ class BreakerScene extends Phaser.Scene {
       });
       brick.markTween=this.tweens.add({targets:brick.movementMark,alpha:0.55,scale:1.2,duration:520,yoyo:true,repeat:-1,ease:"Sine.inOut"});
     });
-    this.events.on("update",()=>{
+    const updateMovingMarks=()=>{
       if(this.movingBricks)this.movingBricks.forEach(brick=>{
         if(brick.active&&brick.movementMark)brick.movementMark.setPosition(brick.x,brick.y);
         else if(brick.movementMark&&brick.movementMark.active)brick.movementMark.destroy();
       });
-    });
+    };
+    this.events.on("update",updateMovingMarks);
+    this.events.once("shutdown",()=>this.events.off("update",updateMovingMarks));
   }
   addWarpGates(){
     // 固定ペアのワープゲート。渦巻くリングと周回エネルギーを描き、速度・方向を保って転送。
