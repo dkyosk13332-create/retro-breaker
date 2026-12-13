@@ -324,7 +324,22 @@ class BreakerScene extends Phaser.Scene {
     ball.body.setCircle(7);ball.body.setCollideWorldBounds(true);ball.body.setBounce(1,1);
     ball.body.onWorldBounds=true;ball.body.setVelocity(0,0);
     this.physics.add.collider(ball,this.paddle,this.hitPaddle,null,this);
-    this.physics.add.collider(ball,this.bricks,this.hitBrick,null,this);
+    // 通常の衝突判定は、貫通中のボールと鉄ブロック以外のブロックでは無効化する。
+    // その間は overlap でダメージだけを与え、ボールの進行方向を妨げない。
+    this.physics.add.collider(
+      ball,
+      this.bricks,
+      this.hitBrick,
+      (_ball,brick)=>!((this.time.now<(ball.pierceUntil||0)||(this.waterPower>0&&ball.pierceRemaining>0))&&brick.type!=="iron"),
+      this
+    );
+    this.physics.add.overlap(
+      ball,
+      this.bricks,
+      this.hitBrick,
+      (_ball,brick)=>(this.time.now<(ball.pierceUntil||0)||(this.waterPower>0&&ball.pierceRemaining>0))&&brick.type!=="iron",
+      this
+    );
     ball.pierceRemaining=this.waterPower||0;
     this.balls.push(ball);
     if(!this.ball||!this.ball.active)this.ball=ball;
@@ -411,15 +426,10 @@ class BreakerScene extends Phaser.Scene {
     const now=this.time.now;
     if(ball.lastBrick===brick&&now-(ball.lastBrickAt||0)<180)return;
     ball.lastBrick=brick;ball.lastBrickAt=now;
+    if(brick.type==="iron")return;
     const timedPierce=this.time.now<(ball.pierceUntil||0);
     const piercing=timedPierce||(this.waterPower>0&&ball.pierceRemaining>0);
-    if(piercing&&!timedPierce){
-      ball.pierceRemaining--;
-      const vx=ball.body.velocity.x,vy=ball.body.velocity.y;
-      this.time.delayedCall(1,()=>{
-        if(ball.active){ball.body.setVelocity(vx,vy);ball.x+=vx*.025;ball.y+=vy*.025;}
-      });
-    }
+    if(piercing&&!timedPierce)ball.pierceRemaining--;
     this.damageBrick(brick,1);
     if(this.firePower>0&&brick.active){
       for(let tick=1;tick<=this.firePower;tick++){
