@@ -381,6 +381,8 @@ document.getElementById("watch-reward-ad").addEventListener("click",()=>{
 ui.summon.addEventListener("click",()=>requestSummon(1));
 document.querySelectorAll("[data-gacha]").forEach(button=>button.addEventListener("click",()=>setGachaMode(button.dataset.gacha)));
 ui.formationSort.addEventListener("change",()=>{formationSort=ui.formationSort.value;renderCollection();});
+  if(ui.collectionSearch)ui.collectionSearch.addEventListener("input",()=>{collectionVisibleCount=100;renderCollection();});
+  if(ui.collectionMore)ui.collectionMore.addEventListener("click",()=>{collectionVisibleCount+=100;renderCollection();});
 renderGachaModes();
 setGachaMode("normal");
 ui.summonTen.addEventListener("click",()=>requestSummon(10));
