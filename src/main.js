@@ -590,7 +590,10 @@ class BreakerScene extends Phaser.Scene {
     const piercing=piercingPass||timedPierce||(this.waterPower>0&&ball.pierceRemaining>0);
     if(piercing&&!timedPierce&&this.waterPower>0&&ball.pierceRemaining>0)ball.pierceRemaining--;
     // 貫通中でも鉄ブロック以外には必ず通常のダメージ処理を適用する。
+    // 爆破はブロックを壊し切れたかどうかに関係なく、ボールが当たった時点で発生する。
+    const hitRow=brick.gridRow,hitCol=brick.gridCol;
     this.damageBrick(brick,1);
+    this.triggerBlastFromGrid(hitRow,hitCol);
     if(this.firePower>0&&brick.active){
       for(let tick=1;tick<=this.firePower;tick++){
         this.time.delayedCall(tick*350,()=>{if(brick.active&&!this.ended)this.damageBrick(brick,1);});
@@ -615,6 +618,28 @@ class BreakerScene extends Phaser.Scene {
       brick.setFillStyle(brick.type==="iron"?0x8c96a8:brick.type==="element"?0xb69cff:0xf7d66a);
     }
   }
+  triggerBlastFromGrid(sourceRow,sourceCol){
+    if(this.blastLevel<=0||sourceRow==null||sourceCol==null||sourceRow<0||sourceCol<0)return;
+    const offsets=[];
+    if(this.blastLevel===1) offsets.push([0,-1]);
+    else if(this.blastLevel===2) offsets.push([0,-1],[0,1]);
+    else if(this.blastLevel===3) offsets.push([0,-1],[0,1],[-1,0],[1,0]);
+    else {
+      const radius=this.blastLevel===4?1:2;
+      for(let dy=-radius;dy<=radius;dy++){
+        for(let dx=-radius;dx<=radius;dx++){
+          if(dx!==0||dy!==0)offsets.push([dx,dy]);
+        }
+      }
+    }
+    // 耐久ブロックが残っていても、爆破範囲内の周囲ブロックには必ずダメージを与える。
+    // 爆破で受けたダメージからは再爆破しない。
+    const targets=this.bricks.getChildren().slice();
+    for(const [dx,dy] of offsets){
+      const target=targets.find(other=>other.active&&other.type!=="iron"&&other.gridRow===sourceRow+dy&&other.gridCol===sourceCol+dx);
+      if(target)this.damageBrick(target,this.blastDamage,true);
+    }
+  }
   explodeAt(x,y,radius,damage){
     this.add.circle(x,y,radius,0xff8b70,.16).setStrokeStyle(2,0xffb09b,.8);
     this.bricks.getChildren().slice().forEach(other=>{
@@ -628,27 +653,6 @@ class BreakerScene extends Phaser.Scene {
     brick.destroy();
     if(type==="powerup"&&powerType!=="none")this.dropPowerup(bx,by,powerType);
     this.score+=Math.round(100*this.scoreMultiplier);
-    // 爆破は通常破壊時だけ発動。爆破で壊れたブロックからは連鎖しない。
-    if(!fromExplosion&&this.blastLevel>0){
-      const offsets=[];
-      if(this.blastLevel===1) offsets.push([0,-1]);
-      else if(this.blastLevel===2) offsets.push([0,-1],[0,1]);
-      else if(this.blastLevel===3) offsets.push([0,-1],[0,1],[-1,0],[1,0]);
-      else {
-        const radius=this.blastLevel===4?1:2;
-        for(let dy=-radius;dy<=radius;dy++){
-          for(let dx=-radius;dx<=radius;dx++){
-            if(dx!==0||dy!==0)offsets.push([dx,dy]);
-          }
-        }
-      }
-      const sourceRow=brick.gridRow,sourceCol=brick.gridCol;
-      const targets=this.bricks.getChildren().slice();
-      for(const [dx,dy] of offsets){
-        const target=targets.find(other=>other.active&&other.type!=="iron"&&other.gridRow===sourceRow+dy&&other.gridCol===sourceCol+dx);
-        if(target)this.damageBrick(target,this.blastDamage,true);
-      }
-    }
     this.updateHud();
     if(this.bricks.getChildren().filter(brick=>brick.active&&brick.type!=="iron").length===0){
       if(this.stageNumber%10===0&&!this.bossActive)this.startBossBattle();
