@@ -733,24 +733,15 @@ class BreakerScene extends Phaser.Scene {
     const palette=[0x8b7bff,0x62e6ed,0xffa45c];
     const candidates=[];
     const yBase=Phaser.Math.Clamp(this.gimmickBaseY-95,175,315);
-    for(const yOffset of [-52,0,52]){
-      for(const x of [52,116,180,244,308]){
-        candidates.push({x,y:Phaser.Math.Clamp(yBase+yOffset,145,350)});
-      }
-    }
+    const xPositions=[52,116,180,244,308];
+    [-52,0,52].forEach((yOffset,row)=>{
+      xPositions.forEach((x,col)=>{
+        // 隣り合うポータルの発光範囲が重ならないチェッカーパターンを候補にする。
+        if((row+col)%2===0)candidates.push({x,y:Phaser.Math.Clamp(yBase+yOffset,145,350)});
+      });
+    });
     Phaser.Utils.Array.Shuffle(candidates);
-    const chosen=[];
-    for(const spot of candidates){
-      if(chosen.every(other=>Phaser.Math.Distance.Between(spot.x,spot.y,other.x,other.y)>=66)){
-        chosen.push(spot);
-        if(chosen.length===pairCount*2)break;
-      }
-    }
-    // 候補不足時も必ず偶数個を確保できるよう、横方向の離れた位置を補う。
-    while(chosen.length<pairCount*2){
-      const index=chosen.length;
-      chosen.push({x:index%2===0?48:312,y:Phaser.Math.Clamp(yBase+Math.floor(index/2)*24,145,350)});
-    }
+    const chosen=candidates.slice(0,pairCount*2);
     this.warpPortals=[];
     for(let pair=0;pair<pairCount;pair++){
       const pairColor=palette[pair];
