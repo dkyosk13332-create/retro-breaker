@@ -120,3 +120,6 @@ button,select{font:inherit;color:#f4f0d8;background:#252d49;border:1px solid #59
 .gameover-dialog .give-up{border-color:#596184;color:#aab2d1;background:#202743}
 .gameover-dialog small{display:block;margin-top:10px;color:#aab2d1;font-size:10px}
 
+
+/* Large character catalog: searchable and rendered in small batches for mobile performance. */
+.collection-progress{font-size:10px;color:#aab2d1;margin:0 2px 8px}.collection-search{display:block;width:100%;box-sizing:border-box;margin:0 0 10px;padding:11px 12px;border:1px solid #596184;border-radius:8px;background:#1b2138;color:#f4f5ff;font:inherit;font-size:12px;outline:none}.collection-search:focus{border-color:#78e6d0}.collection-more{display:block;width:100%;margin:12px 0 4px;padding:11px;border:1px solid #596184;border-radius:8px;background:#202743;color:#78e6d0;font-weight:700}.collection-more[hidden]{display:none}
