@@ -90,3 +90,5 @@ button,select{font:inherit;color:#f4f0d8;background:#252d49;border:1px solid #59
 .reward-ad-info small{font-size:9px;color:#78e6d0}
 .reward-ad-card button{padding:9px 10px;font-size:10px;white-space:nowrap}
 .shop-message{min-height:32px;text-align:center;color:#f7d66a;font-size:10px;line-height:1.5;padding:10px 4px}
+
+.gacha-tabs button.locked-mode{border-style:dashed;color:#f7d66a;background:#25243b}
