@@ -18,8 +18,14 @@
     <div class="home-shortcuts"><button data-go="gacha">GACHA</button><button data-go="formation">FORMATION</button><button data-go="collection">COLLECTION</button></div>
     <div class="home-note">5 CHARACTER SLOTS ・ STAGE 01 — 50</div>
   </section>
+  <section id="screen-stages" class="screen stages-screen">
+    <div class="stages-heading"><button class="back-button" data-go="home">← HOME</button><div><span>SELECT YOUR STAGE</span><h2>STAGE MAP</h2></div></div>
+    <p id="stage-progress" class="stage-progress"></p>
+    <div id="stages-grid" class="stages-grid" aria-label="ステージ選択"></div>
+    <button id="stage-begin" class="primary-button stage-begin" type="button">STAGE 01 を開始 ▶</button>
+  </section>
   <section id="screen-game" class="screen game-screen">
-    <div class="game-topbar"><button class="back-button" data-go="home">← HOME</button><label for="stage-select">STAGE</label><select id="stage-select" aria-label="ステージ選択"></select><button id="stage-start" type="button">START</button><div class="game-stats"><span>SCORE <b id="score">000000</b></span><span>LIFE <b id="lives">3</b></span></div></div>
+    <div class="game-topbar"><button class="back-button" data-go="stages">← STAGES</button><div class="game-stats"><span>SCORE <b id="score">000000</b></span><span>LIFE <b id="lives">3</b></span></div></div>
     <div id="game-team" class="game-team" aria-label="現在のチーム編成"></div>
     <div class="game-frame"><div id="game"></div></div>
     <div class="game-status" id="status" aria-live="polite">TAP TO START</div>
