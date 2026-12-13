@@ -612,13 +612,11 @@ class BreakerScene extends Phaser.Scene {
     }
   }
   addMazeWalls(){
-    // 迷路壁は壊せない固定障害物。通路を複数残して、反射を使いながら抜け道を探す。
+    // 迷路ギミックは囲わず、横一列に並んだ短いバーだけで構成する。
+    // バー同士の隙間をボールが通れるシンプルな進路障害物。
     const wallGroup=this.physics.add.staticGroup();
     const walls=[
-      // 発射位置・パドル周辺を避け、従来位置から上へ60px移動。
-      [92,322,116,8],[268,322,116,8],
-      [62,348,8,52],[150,348,8,52],[210,348,8,52],[298,348,8,52],
-      [106,374,92,8],[242,374,92,8]
+      [82,348,52,8],[180,348,52,8],[278,348,52,8]
     ];
     walls.forEach(([x,y,w,h])=>{
       const wall=this.add.rectangle(x,y,w,h,0x66738d).setStrokeStyle(1,0xb5c3d8).setDepth(2);
