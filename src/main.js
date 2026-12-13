@@ -586,19 +586,20 @@ class BreakerScene extends Phaser.Scene {
         spikes.fillStyle(0x9aa5b7,1);
         spikes.lineStyle(1,0x424b5b,1);
         const halfW=brickW/2,halfH=brickH/2;
+        // 棘はすべて鉄ブロック本体の内側に描画し、隣接ブロックへはみ出さないようにする。
         for(let i=0;i<5;i++){
           const sx=x-halfW*0.65+i*(brickW*0.325);
-          spikes.fillTriangle(sx-1.5,y-halfH+1,sx+1.5,y-halfH+1,sx,y-halfH-1);
-          spikes.strokeTriangle(sx-1.5,y-halfH+1,sx+1.5,y-halfH+1,sx,y-halfH-1);
-          spikes.fillTriangle(sx-1.5,y+halfH-1,sx+1.5,y+halfH-1,sx,y+halfH+1);
-          spikes.strokeTriangle(sx-1.5,y+halfH-1,sx+1.5,y+halfH-1,sx,y+halfH+1);
+          spikes.fillTriangle(sx-1.5,y-halfH+2,sx+1.5,y-halfH+2,sx,y-halfH+5);
+          spikes.strokeTriangle(sx-1.5,y-halfH+2,sx+1.5,y-halfH+2,sx,y-halfH+5);
+          spikes.fillTriangle(sx-1.5,y+halfH-2,sx+1.5,y+halfH-2,sx,y+halfH-5);
+          spikes.strokeTriangle(sx-1.5,y+halfH-2,sx+1.5,y+halfH-2,sx,y+halfH-5);
         }
         for(let i=0;i<2;i++){
           const sy=y-halfH*0.35+i*(brickH*0.35);
-          spikes.fillTriangle(x-halfW+1,sy-1.5,x-halfW+1,sy+1.5,x-halfW-1,sy);
-          spikes.strokeTriangle(x-halfW+1,sy-1.5,x-halfW+1,sy+1.5,x-halfW-1,sy);
-          spikes.fillTriangle(x+halfW-1,sy-1.5,x+halfW-1,sy+1.5,x+halfW+1,sy);
-          spikes.strokeTriangle(x+halfW-1,sy-1.5,x+halfW-1,sy+1.5,x+halfW+1,sy);
+          spikes.fillTriangle(x-halfW+2,sy-1.5,x-halfW+2,sy+1.5,x-halfW+5,sy);
+          spikes.strokeTriangle(x-halfW+2,sy-1.5,x-halfW+2,sy+1.5,x-halfW+5,sy);
+          spikes.fillTriangle(x+halfW-2,sy-1.5,x+halfW-2,sy+1.5,x+halfW-5,sy);
+          spikes.strokeTriangle(x+halfW-2,sy-1.5,x+halfW-2,sy+1.5,x+halfW-5,sy);
         }
         spikes.setDepth(2);
       }
