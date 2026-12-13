@@ -46,7 +46,8 @@
     <div class="screen-heading"><span>03 / ARCHIVE</span><h2>CHARACTER BOOK</h2><p>出会ったキャラクターと能力を確認しよう。</p></div>
     <div id="collection-progress" class="collection-progress" aria-live="polite"></div>
     <input id="collection-search" class="collection-search" type="search" placeholder="キャラクター名で検索" aria-label="キャラクター名で検索">
-    <div id="collection-list" class="collection-list"></div>
+    <label class="collection-filter-row">属性で絞り込み<select id="collection-element-filter" aria-label="属性で絞り込み"><option value="all">すべての属性</option><option value="fire">火属性</option><option value="water">水属性</option><option value="wood">木属性</option><option value="life">ライフ属性</option><option value="paddle">パドル属性</option><option value="score">スコア属性</option><option value="none">特殊効果なし</option></select></label>
+    <div id="collection-list" class="collection-list book-grid"></div>
     <button id="collection-more" class="collection-more" type="button">もっと表示</button>
   </section>
   <section id="screen-shop" class="screen content-screen">
