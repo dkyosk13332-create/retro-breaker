@@ -636,29 +636,41 @@ class BreakerScene extends Phaser.Scene {
     }
   }
   addMazeWalls(){
-    // 迷路ギミックは囲わず、横一列に並んだ短いバーだけで構成する。
-    // バー同士の隙間をボールが通れるシンプルな進路障害物。
+    // 囲いのない横バー迷路。1〜3か所の通り道をランダムに作る。
     const wallGroup=this.physics.add.staticGroup();
-    const mazeY=this.gimmickBaseY+4;
-    const walls=[
-      [82,mazeY,52,8],[180,mazeY,52,8],[278,mazeY,52,8]
-    ];
+    const gapCount=Phaser.Math.Between(1,3);
+    const mazeY=Phaser.Math.Clamp(this.gimmickBaseY+Phaser.Math.Between(-8,8),300,365);
+    const left=18,right=342,barHeight=8,gapWidth=gapCount===1?58:gapCount===2?48:42;
+    const segmentWidth=(right-left-gapCount*gapWidth)/(gapCount+1);
+    let cursor=left;
+    const walls=[];
+    for(let i=0;i<=gapCount;i++){
+      const width=segmentWidth;
+      if(width>8)walls.push([cursor+width/2,mazeY,width,barHeight]);
+      cursor+=width+gapWidth;
+    }
+    Phaser.Utils.Array.Shuffle(walls);
     walls.forEach(([x,y,w,h])=>{
       const wall=this.add.rectangle(x,y,w,h,0x66738d).setStrokeStyle(1,0xb5c3d8).setDepth(2);
       wall.gimmickType="maze-wall";
       this.physics.add.existing(wall,true);
       wallGroup.add(wall);
     });
+    this.mazeGapCount=gapCount;
     this.mazeWalls=wallGroup;
   }
   addIronGates(){
-    // 横・縦・短いゲート。最も下に伸びる縦ゲートの下端が、
-    // 最下段ブロックから5ブロック分の間隔を空けるよう配置する。
-    // パドルとの距離を広げるため、アイアンゲート全体を48px上へ移動。
-    // 上下バー同士の間隔やゲートの形状は変更しない。
+    // 形状を3種類からランダム選択。全体を従来どおりパドルから離した高さに保つ。
     const gateCenterY=this.gimmickBaseY-10;
-    const specs=[[104,gateCenterY-31,112,7,0],[256,gateCenterY,7,76,1],[180,gateCenterY+33,58,7,0]];
-    this.ironGates=[];
+    const shapes=[
+      [[104,-31,112,7,0],[256,0,7,76,1],[180,33,58,7,0]],
+      [[180,-35,150,7,0],[180,0,7,76,1],[180,35,150,7,0]],
+      [[112,-25,7,64,1],[112,-55,112,7,0],[224,-25,7,64,1],[224,15,112,7,0]]
+    ];
+    const shapeIndex=Phaser.Math.Between(0,shapes.length-1);
+    const specs=shapes[shapeIndex].map(([x,dy,w,h,o])=>[x,gateCenterY+dy,w,h,o]);
+    this.ironGateShape=shapeIndex;
+    this.ironGates=[]; 
     specs.forEach(([x,y,w,h,orientation])=>{
       const glow=this.add.rectangle(x,y,w+8,h+8,0x55cfff,0.12).setStrokeStyle(1,0x55cfff,0.75).setDepth(2);
       const gate=this.add.rectangle(x,y,w,h,0x9aa5b7).setStrokeStyle(2,0xe3edf8).setDepth(3);
@@ -716,37 +728,64 @@ class BreakerScene extends Phaser.Scene {
     this.events.once("shutdown",()=>this.events.off("update",updateMovingMarks));
   }
   addWarpGates(){
-    // 固定ペアのワープゲート。渦巻くリングと周回エネルギーを描き、速度・方向を保って転送。
-    // ボールの初期位置とパドルから離すため、ペア全体を上へ60px移動。
-    const specs=[[82,296,0x8b7bff],[278,296,0x62e6ed]];
+    // 1〜3組を抽選し、十分な間隔を空けた候補位置へランダム配置する。
+    const pairCount=Phaser.Math.Between(1,3);
+    const palette=[0x8b7bff,0x62e6ed,0xffa45c];
+    const candidates=[];
+    const yBase=Phaser.Math.Clamp(this.gimmickBaseY-95,175,315);
+    for(const yOffset of [-52,0,52]){
+      for(const x of [52,116,180,244,308]){
+        candidates.push({x,y:Phaser.Math.Clamp(yBase+yOffset,145,350)});
+      }
+    }
+    Phaser.Utils.Array.Shuffle(candidates);
+    const chosen=[];
+    for(const spot of candidates){
+      if(chosen.every(other=>Phaser.Math.Distance.Between(spot.x,spot.y,other.x,other.y)>=66)){
+        chosen.push(spot);
+        if(chosen.length===pairCount*2)break;
+      }
+    }
+    // 候補不足時も必ず偶数個を確保できるよう、横方向の離れた位置を補う。
+    while(chosen.length<pairCount*2){
+      const index=chosen.length;
+      chosen.push({x:index%2===0?48:312,y:Phaser.Math.Clamp(yBase+Math.floor(index/2)*24,145,350)});
+    }
     this.warpPortals=[];
-    specs.forEach(([x,y,color],index)=>{
-      const aura=this.add.circle(x,y,25,color,0.08).setStrokeStyle(1,color,0.8).setDepth(2);
-      const halo=this.add.circle(x,y,19,color,.2).setStrokeStyle(3,color,1).setDepth(3);
-      const core=this.add.circle(x,y,10,0x151a2d,1).setStrokeStyle(2,0xffffff,1).setDepth(5);
-      const energy=this.add.container(x,y).setDepth(4);
-      const ringA=this.add.circle(0,0,14,0x000000,0).setStrokeStyle(2,color,0.95);
-      const ringB=this.add.circle(0,0,8,0x000000,0).setStrokeStyle(1,0xffffff,0.9);
-      const orbit1=this.add.circle(14,0,2.5,0xffffff,1);
-      const orbit2=this.add.circle(-14,0,2, color,1);
-      const spark=this.add.star(0,-12,4,1.5,3,color,1);
-      energy.add([ringA,ringB,orbit1,orbit2,spark]);
-      this.physics.add.existing(core,true);
-      core.gimmickType="warp-portal";
-      core.portalIndex=index;
-      core.halo=halo;
-      core.aura=aura;
-      core.energy=energy;
-      this.warpPortals.push(core);
-      this.tweens.add({targets:halo,scale:1.18,alpha:.4,duration:700,yoyo:true,repeat:-1,ease:"Sine.inOut"});
-      this.tweens.add({targets:aura,scale:1.25,alpha:0.18,duration:950,yoyo:true,repeat:-1,ease:"Sine.inOut"});
-      this.tweens.add({targets:energy,angle:index===0?360:-360,duration:2600,ease:"Linear",repeat:-1});
-      this.tweens.add({targets:core,scale:1.12,duration:600,yoyo:true,repeat:-1,ease:"Sine.inOut"});
-    });
+    for(let pair=0;pair<pairCount;pair++){
+      const pairColor=palette[pair];
+      for(let side=0;side<2;side++){
+        const {x,y}=chosen[pair*2+side];
+        const color=side===0?pairColor:Phaser.Display.Color.ValueToColor(pairColor).color;
+        const aura=this.add.circle(x,y,25,color,0.08).setStrokeStyle(1,color,0.8).setDepth(2);
+        const halo=this.add.circle(x,y,19,color,.2).setStrokeStyle(3,color,1).setDepth(3);
+        const core=this.add.circle(x,y,10,0x151a2d,1).setStrokeStyle(2,0xffffff,1).setDepth(5);
+        const energy=this.add.container(x,y).setDepth(4);
+        const ringA=this.add.circle(0,0,14,0x000000,0).setStrokeStyle(2,color,0.95);
+        const ringB=this.add.circle(0,0,8,0x000000,0).setStrokeStyle(1,0xffffff,0.9);
+        const orbit1=this.add.circle(14,0,2.5,0xffffff,1);
+        const orbit2=this.add.circle(-14,0,2,color,1);
+        const spark=this.add.star(0,-12,4,1.5,3,color,1);
+        energy.add([ringA,ringB,orbit1,orbit2,spark]);
+        this.physics.add.existing(core,true);
+        core.gimmickType="warp-portal";
+        core.portalIndex=this.warpPortals.length;
+        core.portalPair=pair;
+        core.halo=halo;
+        core.aura=aura;
+        core.energy=energy;
+        this.warpPortals.push(core);
+        this.tweens.add({targets:halo,scale:1.18,alpha:.4,duration:700,yoyo:true,repeat:-1,ease:"Sine.inOut"});
+        this.tweens.add({targets:aura,scale:1.25,alpha:0.18,duration:950,yoyo:true,repeat:-1,ease:"Sine.inOut"});
+        this.tweens.add({targets:energy,angle:side===0?360:-360,duration:2600,ease:"Linear",repeat:-1});
+        this.tweens.add({targets:core,scale:1.12,duration:600,yoyo:true,repeat:-1,ease:"Sine.inOut"});
+      }
+    }
+    this.warpPairCount=pairCount;
   }
   warpBall(ball,source){
     if(!ball.active||!source.active||this.ended||this.time.now<(ball.warpCooldownUntil||0))return;
-    const destination=this.warpPortals.find(portal=>portal!==source&&portal.active);
+    const destination=this.warpPortals.find(portal=>portal!==source&&portal.active&&portal.portalPair===source.portalPair);
     if(!destination)return;
     const velocity=ball.body.velocity.clone();
     const direction=velocity.length()>0?velocity.clone().normalize():new Phaser.Math.Vector2(0,-1);
