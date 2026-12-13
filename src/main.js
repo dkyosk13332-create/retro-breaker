@@ -96,24 +96,14 @@ function getNextStageNumber(){
   return 50;
 }
 function getUnlockedStageNumbers(){
-  // テスト用：各10ステージ区切りの最初（1/11/21/31/41）だけ先行選択可能。
-  const unlocked=new Set([1,11,21,31,41]);
-  for(let stage=1;stage<=50;stage++){
-    if(saveData.cleared.includes(stage)&&stage<50)unlocked.add(stage+1);
-  }
-  // 通常進行で順番に解放された範囲も選択可能にする。
-  for(let stage=1;stage<=50;stage++){
-    if(!saveData.cleared.includes(stage))break;
-    unlocked.add(stage);
-    if(stage<50)unlocked.add(stage+1);
-  }
-  return unlocked;
+  // テスト用：確認しやすいよう、全50ステージを選択可能にする。
+  return new Set(Array.from({length:50},(_,index)=>index+1));
 }
 function renderStageGrid(){
   if(!ui.stagesGrid)return;
   const unlockedStages=getUnlockedStageNumbers();
   if(!unlockedStages.has(selectedStage))selectedStage=1;
-  ui.stageProgress.textContent="クリア済み "+saveData.cleared.length+" / 50　・　テスト解放 01 / 11 / 21 / 31 / 41";
+  ui.stageProgress.textContent="クリア済み "+saveData.cleared.length+" / 50　・　テスト中：全50ステージ解放";
   ui.stagesGrid.innerHTML="";
   for(let n=1;n<=50;n++){
     const cleared=saveData.cleared.includes(n);
