@@ -826,13 +826,32 @@ class BreakerScene extends Phaser.Scene {
     this.showStatus("WARP!");
   }
   addStageGimmicks(){
-    const unlocked=saveData.unlockedGimmicks||[];
-    // 初登場ステージは必ず表示。ランダム再登場は初登場ステージより後のステージに限定する。
-    // ボス解放済みでも、それ以前のステージへギミックが逆流しないようにする。
-    if(this.stageNumber===11||(this.stageNumber>11&&unlocked.includes("maze")&&Math.random()<0.45))this.addMazeWalls();
-    if(this.stageNumber===21||(this.stageNumber>21&&unlocked.includes("ironGate")&&Math.random()<0.45))this.addIronGates();
-    if(this.stageNumber===31||(this.stageNumber>31&&unlocked.includes("movingBlocks")&&Math.random()<0.45))this.addMovingBlocks();
-    if(this.stageNumber===41||(this.stageNumber>41&&unlocked.includes("warpGates")&&Math.random()<0.45))this.addWarpGates();
+    // ステージ11以降は必ずギミックを1種類配置する。
+    // 新ギミックの初登場ステージでは必ずそのギミックを体験できるようにし、
+    // 以降は解放済みのギミックから1種類をランダムで選ぶ。
+    const stage=this.stageNumber;
+    let choices=[];
+    if(stage>=11&&stage<=20){
+      choices=["maze"];
+    }else if(stage===21){
+      choices=["ironGate"];
+    }else if(stage>=22&&stage<=30){
+      choices=["maze","ironGate"];
+    }else if(stage===31){
+      choices=["movingBlocks"];
+    }else if(stage>=32&&stage<=40){
+      choices=["maze","ironGate","movingBlocks"];
+    }else if(stage===41){
+      choices=["warpGates"];
+    }else if(stage>=42&&stage<=50){
+      choices=["maze","ironGate","movingBlocks","warpGates"];
+    }
+    if(!choices.length)return;
+    const selected=choices[Math.floor(Math.random()*choices.length)];
+    if(selected==="maze")this.addMazeWalls();
+    else if(selected==="ironGate")this.addIronGates();
+    else if(selected==="movingBlocks")this.addMovingBlocks();
+    else if(selected==="warpGates")this.addWarpGates();
   }
   movePaddle(x){
     if(!this.paddle||this.ended)return;
