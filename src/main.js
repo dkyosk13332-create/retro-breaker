@@ -624,16 +624,20 @@ class BreakerScene extends Phaser.Scene {
     this.mazeWalls=wallGroup;
   }
   addIronGates(){
-    // 横・縦・短いゲートを組み合わせ、開放4秒／閉鎖2秒で自動開閉。
+    // 横・縦・短いゲート。発光レールと警告灯で閉鎖／開放を視認しやすくする。
     const specs=[[104,374,112,7,0],[256,405,7,76,1],[180,438,58,7,0]];
     this.ironGates=[];
     specs.forEach(([x,y,w,h,orientation])=>{
+      const glow=this.add.rectangle(x,y,w+8,h+8,0x55cfff,0.12).setStrokeStyle(1,0x55cfff,0.75).setDepth(2);
       const gate=this.add.rectangle(x,y,w,h,0x9aa5b7).setStrokeStyle(2,0xe3edf8).setDepth(3);
       gate.gimmickType="iron-gate";
       gate.orientation=orientation;
+      gate.gateGlow=glow;
       this.physics.add.existing(gate,true);
       this.ironGates.push(gate);
       gate.gateLabel=this.add.text(x,y,orientation?"║":"━",{fontFamily:"monospace",fontSize:"9px",fontStyle:"bold",color:"#182033"}).setOrigin(.5).setDepth(4);
+      gate.warning=this.add.circle(orientation?x:x-w/2-5,orientation?y-h/2-5:y,2.5,0xffd166,1).setDepth(4);
+      this.tweens.add({targets:gate.warning,alpha:0.25,scale:0.65,duration:420,yoyo:true,repeat:-1});
     });
     this.ironGatesOpen=false;
     const setGateState=isOpen=>{
@@ -644,7 +648,9 @@ class BreakerScene extends Phaser.Scene {
         if(isOpen)gate.disableBody(true,true);
         else gate.enableBody(false,gate.x,gate.y,true,true);
         gate.setAlpha(isOpen?0.22:1);
+        if(gate.gateGlow)gate.gateGlow.setAlpha(isOpen?0.05:0.75);
         if(gate.gateLabel)gate.gateLabel.setAlpha(isOpen?0.18:1);
+        if(gate.warning)gate.warning.setFillStyle(isOpen?0x62e6ed:0xffd166).setAlpha(isOpen?0.45:1);
       });
       this.showStatus(isOpen?"IRON GATE OPEN!":"IRON GATE CLOSED!");
       this.ironGateTimer=this.time.delayedCall(isOpen?4000:2000,()=>setGateState(!isOpen));
@@ -652,19 +658,20 @@ class BreakerScene extends Phaser.Scene {
     this.ironGateTimer=this.time.delayedCall(2000,()=>setGateState(true));
   }
   addMovingBlocks(){
-    // 通常ブロックの一部を左右に往復移動させる。破壊可能で、移動中も当たり判定を追従させる。
+    // 通常ブロックの一部を左右に往復移動させる。発光する矢印で移動対象を識別。
     const candidates=this.bricks.getChildren().filter(brick=>brick.active&&brick.type!=="iron"&&brick.y>=110&&brick.y<=285);
     Phaser.Utils.Array.Shuffle(candidates);
     this.movingBricks=candidates.slice(0,Math.min(4,candidates.length));
     this.movingBricks.forEach((brick,index)=>{
       brick.isMovingGimmick=true;
-      brick.setStrokeStyle(1,0x78e6d0,1);
+      brick.setStrokeStyle(2,0x78e6d0,1);
+      brick.movementMark=this.add.text(brick.x,brick.y,"↔",{fontFamily:"monospace",fontSize:"9px",fontStyle:"bold",color:"#10202a",stroke:"#78e6d0",strokeThickness:2}).setOrigin(.5).setDepth(3);
       brick.movementTween=this.tweens.add({
         targets:brick,x:{from:Math.max(brick.width/2+10,brick.x-24),to:Math.min(WIDTH-brick.width/2-10,brick.x+24)},
         duration:1900+index*180,ease:"Sine.inOut",yoyo:true,repeat:-1,
         onUpdate:()=>{if(brick.active&&brick.body)brick.body.updateFromGameObject();}
       });
-      brick.movementMark=this.add.text(brick.x,brick.y,"↔",{fontFamily:"monospace",fontSize:"8px",fontStyle:"bold",color:"#10202a"}).setOrigin(.5).setDepth(3);
+      brick.markTween=this.tweens.add({targets:brick.movementMark,alpha:0.55,scale:1.2,duration:520,yoyo:true,repeat:-1,ease:"Sine.inOut"});
     });
     this.events.on("update",()=>{
       if(this.movingBricks)this.movingBricks.forEach(brick=>{
@@ -674,18 +681,31 @@ class BreakerScene extends Phaser.Scene {
     });
   }
   addWarpGates(){
-    // 固定ペアのワープゲート。ボールの速度・方向を保って反対側へ移動する。
+    // 固定ペアのワープゲート。渦巻くリングと周回エネルギーを描き、速度・方向を保って転送。
     const specs=[[82,356,0x8b7bff],[278,356,0x62e6ed]];
     this.warpPortals=[];
     specs.forEach(([x,y,color],index)=>{
-      const halo=this.add.circle(x,y,19,color,.18).setStrokeStyle(3,color,1).setDepth(3);
-      const core=this.add.circle(x,y,10,0x151a2d,1).setStrokeStyle(2,0xffffff,1).setDepth(4);
+      const aura=this.add.circle(x,y,25,color,0.08).setStrokeStyle(1,color,0.8).setDepth(2);
+      const halo=this.add.circle(x,y,19,color,.2).setStrokeStyle(3,color,1).setDepth(3);
+      const core=this.add.circle(x,y,10,0x151a2d,1).setStrokeStyle(2,0xffffff,1).setDepth(5);
+      const energy=this.add.container(x,y).setDepth(4);
+      const ringA=this.add.circle(0,0,14,0x000000,0).setStrokeStyle(2,color,0.95);
+      const ringB=this.add.circle(0,0,8,0x000000,0).setStrokeStyle(1,0xffffff,0.9);
+      const orbit1=this.add.circle(14,0,2.5,0xffffff,1);
+      const orbit2=this.add.circle(-14,0,2, color,1);
+      const spark=this.add.star(0,-12,4,1.5,3,color,1);
+      energy.add([ringA,ringB,orbit1,orbit2,spark]);
       this.physics.add.existing(core,true);
       core.gimmickType="warp-portal";
       core.portalIndex=index;
       core.halo=halo;
+      core.aura=aura;
+      core.energy=energy;
       this.warpPortals.push(core);
-      this.tweens.add({targets:halo,scale:1.18,alpha:.35,duration:700,yoyo:true,repeat:-1,ease:"Sine.inOut"});
+      this.tweens.add({targets:halo,scale:1.18,alpha:.4,duration:700,yoyo:true,repeat:-1,ease:"Sine.inOut"});
+      this.tweens.add({targets:aura,scale:1.25,alpha:0.18,duration:950,yoyo:true,repeat:-1,ease:"Sine.inOut"});
+      this.tweens.add({targets:energy,angle:index===0?360:-360,duration:2600,ease:"Linear",repeat:-1});
+      this.tweens.add({targets:core,scale:1.12,duration:600,yoyo:true,repeat:-1,ease:"Sine.inOut"});
     });
   }
   warpBall(ball,source){
