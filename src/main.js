@@ -425,6 +425,17 @@ class BreakerScene extends Phaser.Scene {
     this.createBall(WIDTH/2,this.paddleY-16,false);
     this.input.on("pointermove",p=>this.movePaddle(p.x));
     this.input.on("pointerdown",p=>{this.movePaddle(p.x);this.startOrRestart();});
+    // ゲーム画面内のキャンバス外や上下の余白でも、画面のどこを触ってもパドルを操作できる。
+    const handleScreenPointerMove=event=>{
+      if(gameScene!==this||!document.getElementById("screen-game")?.classList.contains("active"))return;
+      if(event.pointerType==="touch"&&event.cancelable)event.preventDefault();
+      const rect=this.game.canvas.getBoundingClientRect();
+      if(!rect.width)return;
+      const gameX=(event.clientX-rect.left)*(WIDTH/rect.width);
+      this.movePaddle(gameX);
+    };
+    document.addEventListener("pointermove",handleScreenPointerMove,{passive:false});
+    this.events.once("shutdown",()=>document.removeEventListener("pointermove",handleScreenPointerMove));
     this.input.keyboard.on("keydown-LEFT",()=>this.movePaddle(this.paddle.x-24));
     this.input.keyboard.on("keydown-RIGHT",()=>this.movePaddle(this.paddle.x+24));
     this.input.keyboard.on("keydown-SPACE",()=>this.startOrRestart());
