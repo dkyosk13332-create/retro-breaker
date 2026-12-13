@@ -212,7 +212,12 @@ function renderCollection(){
   const matches=all.filter(c=>!query||c.name.toLocaleLowerCase().includes(query)||c.id.toLocaleLowerCase().includes(query));
   const visible=matches.slice(0,collectionVisibleCount);
   draw(ui.collection,visible,false);
-  if(ui.collectionProgress)ui.collectionProgress.textContent="図鑑 "+CHARACTER_CATALOG.length+"種類 ・ 入手 "+saveData.owned.filter(id=>CHARACTER_CATALOG.some(c=>c.id===id)).length+"種類"+(query?" ・ 検索 "+matches.length+"件":"");
+  if(ui.collectionProgress){
+    const total=CHARACTER_CATALOG.length;
+    const ownedCount=new Set(saveData.owned.filter(id=>CHARACTER_CATALOG.some(c=>c.id===id))).size;
+    const percent=total?Math.min(100,ownedCount/total*100):0;
+    ui.collectionProgress.innerHTML='<div class="collection-progress-top"><strong>'+ownedCount.toLocaleString("ja-JP")+' / '+total.toLocaleString("ja-JP")+'</strong><span>'+percent.toFixed(2)+'%</span></div><div class="collection-progress-track" role="progressbar" aria-label="キャラクター収集率" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+percent.toFixed(2)+'"><span style="width:'+percent+'%"></span></div><small>キャラクター獲得数'+(query?' ・ 検索 '+matches.length+'件':'')+'</small>';
+  }
   if(ui.collectionMore){
     ui.collectionMore.hidden=visible.length>=matches.length;
     ui.collectionMore.textContent="もっと表示（"+visible.length+" / "+matches.length+"）";
