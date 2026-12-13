@@ -377,7 +377,8 @@ class BreakerScene extends Phaser.Scene {
   create(){
     gameScene=this;
     this.scale.refresh();
-    this.score=0;this.lives=3;this.ended=false;this.launched=false;this.clearComplete=false;
+    this.score=0;this.lives=3;this.ended=false;this.launched=false;this.clearComplete=false;this.reviveUsed=false;
+    if(this.gameOverOverlay){this.gameOverOverlay.remove();this.gameOverOverlay=null;}
     this.paddleY=470;
     this.balls=[];this.powerups=[];this.paddleHits=0;this.pierceHits=0;
     this.paddleBoostUntil=0;this.paddleBaseWidth=78;this.piercePowerUntil=0;
@@ -512,7 +513,7 @@ class BreakerScene extends Phaser.Scene {
     if(!this.launched&&this.ball){this.ball.setPosition(this.paddle.x,this.paddle.y-16);this.ball.body.reset(this.ball.x,this.ball.y);}
   }
   startOrRestart(){
-    if(this.ended){this.scene.restart({stage:this.clearComplete?selectedStage:this.stageNumber});return;}
+    if(this.ended){if(this.gameOverOverlay)return;this.scene.restart({stage:this.clearComplete?selectedStage:this.stageNumber});return;}
     if(this.launched)return;
     this.launched=true;this.ball.body.setVelocity(BALL_SPEED*.58,-BALL_SPEED*.81);
     this.showStatus("GOOD LUCK!");this.titleTexts.forEach(t=>t.destroy());
@@ -774,10 +775,67 @@ class BreakerScene extends Phaser.Scene {
   loseLife(){
     if(this.ended||!this.launched)return;
     this.lives--;this.updateHud();
-    if(this.lives<=0){this.ended=true;this.balls.forEach(b=>b.body.setVelocity(0,0));this.showCenterMessage("GAME OVER","TAP TO RETRY");this.showStatus("GAME OVER");return;}
+    if(this.lives<=0){
+      this.ended=true;
+      this.balls.forEach(b=>b.body.setVelocity(0,0));
+      this.showGameOverOptions();
+      this.showStatus("GAME OVER");
+      return;
+    }
     this.launched=false;this.balls.forEach(b=>{if(b!==this.ball)b.destroy();});
     this.balls=[this.ball];this.ball.body.setVelocity(0,0);this.paddle.x=WIDTH/2;this.paddle.body.updateFromGameObject();
     this.ball.setPosition(this.paddle.x,this.paddle.y-16);this.ball.body.reset(this.ball.x,this.ball.y);this.showStatus("TAP TO CONTINUE");
+  }
+  showGameOverOptions(){
+    if(this.gameOverOverlay)this.gameOverOverlay.remove();
+    const overlay=document.createElement("div");
+    overlay.className="gameover-overlay";
+    const panel=document.createElement("section");
+    panel.className="gameover-dialog";
+    panel.innerHTML='<div class="gameover-kicker">GAME OVER</div><h2>コンティニューする？</h2><p>100コインを使うか、動画広告を見て復帰できるよ。復帰後のライフは3になるよ。</p><button type="button" class="revive-coin">100コインで復帰</button><button type="button" class="revive-ad" disabled>動画広告で復帰（準備中）</button><button type="button" class="give-up">あきらめる</button><small class="gameover-balance"></small>';
+    overlay.appendChild(panel);
+    const coinButton=panel.querySelector(".revive-coin");
+    const adButton=panel.querySelector(".revive-ad");
+    const balance=panel.querySelector(".gameover-balance");
+    const updateOptions=()=>{
+      balance.textContent="所持コイン："+saveData.coins.toLocaleString("ja-JP")+"枚";
+      coinButton.disabled=this.reviveUsed||saveData.coins<100;
+      coinButton.textContent=this.reviveUsed?"復帰済み":saveData.coins<100?"コイン不足（100枚必要）":"100コインで復帰";
+      adButton.textContent="動画広告で復帰（広告連携後）";
+    };
+    updateOptions();
+    coinButton.addEventListener("click",()=>{
+      if(this.reviveUsed||saveData.coins<100)return;
+      saveData.coins-=100;
+      persist();
+      this.reviveUsed=true;
+      this.resumeAfterRevive();
+    });
+    adButton.addEventListener("click",()=>{
+      // 広告SDK未連携のため、視聴完了を偽装せず利用可能時期を案内する。
+      adButton.textContent="広告サービス連携後に利用できるよ";
+    });
+    panel.querySelector(".give-up").addEventListener("click",()=>{
+      overlay.remove();this.gameOverOverlay=null;
+      this.scene.restart({stage:this.stageNumber});
+    });
+    document.body.appendChild(overlay);
+    this.gameOverOverlay=overlay;
+  }
+  resumeAfterRevive(){
+    if(this.gameOverOverlay){this.gameOverOverlay.remove();this.gameOverOverlay=null;}
+    this.ended=false;
+    this.lives=3;
+    this.launched=false;
+    this.powerups.forEach(item=>{if(item.label&&item.label.active)item.label.destroy();if(item.active)item.destroy();});
+    this.powerups=[];
+    this.balls.forEach(ball=>{if(ball.active)ball.destroy();});
+    this.balls=[];
+    this.paddle.x=WIDTH/2;
+    this.paddle.body.updateFromGameObject();
+    this.ball=this.createBall(this.paddle.x,this.paddle.y-16,false);
+    this.updateHud();
+    this.showStatus("REVIVED!  •  TAP TO START");
   }
   showCenterMessage(title,subtitle){
     this.add.rectangle(WIDTH/2,HEIGHT/2,300,96,0x101323,.94).setStrokeStyle(2,0x78e6d0).setDepth(10);
