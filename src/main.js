@@ -621,30 +621,23 @@ class BreakerScene extends Phaser.Scene {
       gate.orientation=orientation;
       this.physics.add.existing(gate,true);
       this.ironGates.push(gate);
-      this.add.text(x,y,orientation?"║":"━",{fontFamily:"monospace",fontSize:"9px",fontStyle:"bold",color:"#182033"}).setOrigin(.5).setDepth(4);
+      gate.gateLabel=this.add.text(x,y,orientation?"║":"━",{fontFamily:"monospace",fontSize:"9px",fontStyle:"bold",color:"#182033"}).setOrigin(.5).setDepth(4);
     });
     this.ironGatesOpen=false;
-    this.ironGateTimer=this.time.addEvent({delay:3000,loop:true,callback:()=>{
-      this.ironGatesOpen=!this.ironGatesOpen;
+    const setGateState=isOpen=>{
+      if(this.ended||!this.ironGates)return;
+      this.ironGatesOpen=isOpen;
       this.ironGates.forEach(gate=>{
         if(!gate.active)return;
-        if(this.ironGatesOpen){
-          gate.disableBody(true,true);
-        }else{
-          gate.enableBody(false,gate.x,gate.y,true,true);
-        }
-        gate.setAlpha(this.ironGatesOpen?0.22:1);
+        if(isOpen)gate.disableBody(true,true);
+        else gate.enableBody(false,gate.x,gate.y,true,true);
+        gate.setAlpha(isOpen?0.22:1);
+        if(gate.gateLabel)gate.gateLabel.setAlpha(isOpen?0.18:1);
       });
-      this.showStatus(this.ironGatesOpen?"IRON GATE OPEN!":"IRON GATE CLOSED!");
-      if(this.ironGatesOpen)this.time.delayedCall(2000,()=>{
-        if(this.ended||!this.ironGates)return;
-        this.ironGatesOpen=false;
-        this.ironGates.forEach(gate=>{
-          if(gate.active){gate.enableBody(false,gate.x,gate.y,true,true);gate.setAlpha(1);}
-        });
-        this.showStatus("IRON GATE CLOSED!");
-      });
-    }});
+      this.showStatus(isOpen?"IRON GATE OPEN!":"IRON GATE CLOSED!");
+      this.ironGateTimer=this.time.delayedCall(isOpen?2000:3000,()=>setGateState(!isOpen));
+    };
+    this.ironGateTimer=this.time.delayedCall(3000,()=>setGateState(true));
   }
   addStageGimmicks(){
     const unlocked=saveData.unlockedGimmicks||[];
