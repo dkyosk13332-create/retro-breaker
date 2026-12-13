@@ -467,7 +467,7 @@ class BreakerScene extends Phaser.Scene {
     ball.body.setCircle(4);ball.body.setCollideWorldBounds(true);ball.body.setBounce(1,1);
     ball.body.onWorldBounds=true;ball.body.setVelocity(0,0);
     this.physics.add.collider(ball,this.paddle,this.hitPaddle,null,this);
-    if(this.bossObstacles)this.physics.add.collider(ball,this.bossObstacles);
+    if(this.bossObstacles)this.physics.add.collider(ball,this.bossObstacles,(hitBall,obstacle)=>this.hitBossAidBlock(hitBall,obstacle),null,this);
     if(this.bossActive&&this.boss)this.physics.add.collider(ball,this.boss,()=>this.hitBoss(ball),null,this);
     // 通常の衝突判定は、貫通中のボールと鉄ブロック以外のブロックでは無効化する。
     // その間は overlap でダメージだけを与え、ボールの進行方向を妨げない。
@@ -682,20 +682,69 @@ class BreakerScene extends Phaser.Scene {
   }
   spawnBossObstacles(){
     if(!this.bossActive||this.ended)return;
-    // ボスの障害物は一時的な通常バリアのみ。鉄ブロックは生成しない。
-    // 同時に存在できる数を3個までにして、プレイエリアが埋まるのを防ぐ。
+    // 通常障害物に加え、低確率で壊すと有利な効果が発動するお助けブロックを出す。
     const maxObstacles=3;
     const activeCount=this.bossObstacles.getChildren().filter(obstacle=>obstacle.active).length;
     const count=Math.min(Phaser.Math.Between(1,2),maxObstacles-activeCount);
+    const aidTypes=["life","multiball","addBlocks","pierce","paddle"];
     for(let i=0;i<count;i++){
       const x=Phaser.Math.Between(48,WIDTH-48),y=Phaser.Math.Between(215,315);
-      const obstacle=this.add.rectangle(x,y,Phaser.Math.Between(42,58),10,0x78a9f5).setStrokeStyle(2,0xc3e2ff).setDepth(3);
-      obstacle.type="boss-obstacle";
+      const isAid=Math.random()<0.32;
+      const type=isAid?aidTypes[Phaser.Math.Between(0,aidTypes.length-1)]:"barrier";
+      const styles={
+        barrier:{color:0x78a9f5,label:""},
+        life:{color:0xf07878,label:"♥"},
+        multiball:{color:0xf7d66a,label:"＋"},
+        addBlocks:{color:0xc58b55,label:"▦"},
+        pierce:{color:0x78e6f0,label:"P"},
+        paddle:{color:0xb69cff,label:"↔"}
+      };
+      const style=styles[type];
+      const obstacle=this.add.rectangle(x,y,36,18,style.color).setStrokeStyle(2,0xffffff,.95).setDepth(3);
+      obstacle.type="boss-obstacle";obstacle.aidType=type;
       this.physics.add.existing(obstacle,true);
       this.bossObstacles.add(obstacle);
-      this.time.delayedCall(1800,()=>{if(obstacle.active){this.bossObstacles.remove(obstacle);obstacle.destroy();}});
+      if(style.label)obstacle.aidLabel=this.add.text(x,y,style.label,{fontFamily:"monospace",fontSize:"12px",fontStyle:"bold",color:"#151a2d"}).setOrigin(.5).setDepth(4);
+      this.time.delayedCall(5000,()=>{if(obstacle.active){if(obstacle.aidLabel)obstacle.aidLabel.destroy();this.bossObstacles.remove(obstacle);obstacle.destroy();}});
     }
-    if(count>0)this.showStatus("BOSS SUMMONED OBSTACLES!");
+    if(count>0)this.showStatus("BOSS SUMMONED BLOCKS!");
+  }
+  hitBossAidBlock(ball,obstacle){
+    if(!obstacle||!obstacle.active||this.ended)return;
+    const type=obstacle.aidType;
+    if(obstacle.aidLabel)obstacle.aidLabel.destroy();
+    this.bossObstacles.remove(obstacle);obstacle.destroy();
+    if(type==="life"){
+      this.lives=Math.min(9,this.lives+1);this.updateHud();this.showStatus("♥ LIFE +1!");
+    }else if(type==="multiball"){
+      const source=ball&&ball.active?ball:this.balls.find(b=>b.active);
+      if(source&&this.balls.length<8){
+        const clone=this.createBall(source.x+5,source.y,true);
+        clone.body.setVelocity(-source.body.velocity.x,source.body.velocity.y);
+        clone.pierceUntil=source.pierceUntil||0;clone.pierceRemaining=source.pierceRemaining||0;
+      }
+      this.showStatus("BALL +1!");
+    }else if(type==="addBlocks"){
+      // 追加ブロックは通常ブロックとして扱い、破壊時に通常スコアを獲得できる。
+      for(let i=0;i<4;i++){
+        const x=54+i*84,y=190;
+        const brick=this.add.rectangle(x,y,28,12,0xc58b55).setStrokeStyle(1,0xf4d4a8).setDepth(2);
+        this.physics.add.existing(brick,true);this.bricks.add(brick);
+        brick.type="normal";brick.hp=1;brick.maxHp=1;brick.gridRow=-1;brick.gridCol=-1;
+      }
+      this.showStatus("4 EXTRA BLOCKS!");
+    }else if(type==="pierce"){
+      this.piercePowerUntil=this.time.now+5000;
+      this.balls.forEach(b=>{b.pierceUntil=this.piercePowerUntil;b.setFillStyle(0x78e6f0);});
+      this.showStatus("PIERCE! 5 SECONDS");
+    }else if(type==="paddle"){
+      this.paddleBoostUntil=0;this.paddlePowerupApplied=true;
+      this.paddleBaseWidth=Math.max(this.paddleBaseWidth,116);
+      this.paddle.setSize(this.paddleBaseWidth,12);this.paddle.body.setSize(this.paddleBaseWidth,12,true);this.paddle.body.updateFromGameObject();
+      this.showStatus("WIDE PADDLE! PERMANENT");
+    }else{
+      this.showStatus("BOSS BLOCK BROKEN!");
+    }
   }
   hitBoss(ball){
     if(!this.bossActive||this.ended||!this.boss||!this.boss.active)return;
@@ -715,7 +764,7 @@ class BreakerScene extends Phaser.Scene {
     this.bossActive=false;
     if(this.bossAttackTimer)this.bossAttackTimer.remove(false);
     [this.boss,this.bossEyes,this.bossLabel,this.bossHpBack,this.bossHpBar].forEach(o=>{if(o&&o.active)o.destroy();});
-    this.bossObstacles.getChildren().slice().forEach(o=>o.destroy());
+    this.bossObstacles.getChildren().slice().forEach(o=>{if(o.aidLabel)o.aidLabel.destroy();o.destroy();});
     this.add.circle(WIDTH/2,112,68,0xf7d66a,.3).setDepth(4);
     this.time.delayedCall(350,()=>this.stageClear());
     this.showStatus("BOSS DEFEATED!");
