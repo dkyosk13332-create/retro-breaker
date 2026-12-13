@@ -619,7 +619,7 @@ class BreakerScene extends Phaser.Scene {
     this.mazeWalls=wallGroup;
   }
   addIronGates(){
-    // 横・縦・短いゲートを組み合わせ、閉鎖3秒／開放2秒で自動開閉。
+    // 横・縦・短いゲートを組み合わせ、開放4秒／閉鎖2秒で自動開閉。
     const specs=[[104,374,112,7,0],[256,405,7,76,1],[180,438,58,7,0]];
     this.ironGates=[];
     specs.forEach(([x,y,w,h,orientation])=>{
@@ -642,9 +642,9 @@ class BreakerScene extends Phaser.Scene {
         if(gate.gateLabel)gate.gateLabel.setAlpha(isOpen?0.18:1);
       });
       this.showStatus(isOpen?"IRON GATE OPEN!":"IRON GATE CLOSED!");
-      this.ironGateTimer=this.time.delayedCall(isOpen?2000:3000,()=>setGateState(!isOpen));
+      this.ironGateTimer=this.time.delayedCall(isOpen?4000:2000,()=>setGateState(!isOpen));
     };
-    this.ironGateTimer=this.time.delayedCall(3000,()=>setGateState(true));
+    this.ironGateTimer=this.time.delayedCall(2000,()=>setGateState(true));
   }
   addStageGimmicks(){
     const unlocked=saveData.unlockedGimmicks||[];
