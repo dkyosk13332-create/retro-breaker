@@ -282,6 +282,11 @@ function summon(count) {
 function showScreen(name){
   const target=document.getElementById("screen-"+name);
   if(!target)return;
+  const currentScreen=document.querySelector(".screen.active");
+  // ガチャ画面から移動したら、前回の結果表示をリセットする。
+  if(currentScreen&&currentScreen.id==="screen-gacha"&&name!=="gacha"){
+    ui.gachaResult.textContent="ガチャを引くと結果が表示されるよ！";
+  }
   document.querySelectorAll(".screen").forEach(screen=>screen.classList.toggle("active",screen===target));
   document.querySelectorAll(".nav-item").forEach(button=>button.classList.toggle("active",button.dataset.go===name));
   if(name==="formation"||name==="collection")renderMeta();
