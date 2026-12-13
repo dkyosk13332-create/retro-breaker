@@ -30,14 +30,14 @@ function loadSave() {
       cleared: Array.isArray(saved.cleared) ? saved.cleared : [],
       owned: Array.isArray(saved.owned) ? saved.owned : ["A","あ","い","B","7"],
       favorites: Array.isArray(saved.favorites) ? saved.favorites : [],
-      equipped: Array.isArray(saved.equipped) ? saved.equipped.slice(0,5) : ["A","あ","い","B","7"]
+      equipped: Array.isArray(saved.equipped) ? Array.from({length:5},(_,i)=>saved.equipped[i]||null) : ["A","あ","い","B","7"]
     };
   } catch (_) {
     return {coins:5000,testStarterCoinsGranted:true,cleared:[],owned:["A","あ","い","B","7"],favorites:[],equipped:["A","あ","い","B","7"]};
   }
 }
 const saveData = loadSave();
-while (saveData.equipped.length < 5) saveData.equipped.push("A");
+saveData.equipped=Array.from({length:5},(_,i)=>saveData.equipped[i]||null);
 let selectedStage = 1;
 let gameScene = null;
 let activeFormationSlot = 0;
@@ -70,13 +70,14 @@ function persist() {
   renderMeta();
 }
 function character(id) { return CHARACTERS.find(c => c.id === id) || CHARACTERS[11]; }
-function equippedCharacters() { return saveData.equipped.map(character); }
+function equippedCharacters() { return saveData.equipped.filter(Boolean).map(character); }
 function hasElement(element) { return equippedCharacters().some(c => c.element === element); }
 
 function renderGameTeam(){
   if(!ui.gameTeam)return;
   ui.gameTeam.innerHTML="";
   saveData.equipped.forEach((id,index)=>{
+    if(!id)return;
     const c=character(id);
     const member=document.createElement("span");
     member.className="game-team-member";
@@ -98,12 +99,23 @@ function renderMeta() {
   ui.roster.innerHTML="";
   for(let i=0;i<5;i++){
     const button=document.createElement("button");
-    button.type="button";button.className="slot"+(activeFormationSlot===i?" selected":"");
-    button.innerHTML='<span>SLOT '+(i+1)+'</span><strong>'+"★".repeat(character(saveData.equipped[i]).rarity)+' '+character(saveData.equipped[i]).name+'</strong>';
-    button.addEventListener("click",()=>{activeFormationSlot=i;renderMeta();});
+    const id=saveData.equipped[i];
+    const c=id?character(id):null;
+    button.type="button";button.className="slot"+(id?" equipped-slot":" empty-slot");
+    button.innerHTML='<span>SLOT '+(i+1)+'</span><strong>'+(c?"★".repeat(c.rarity)+" "+c.name:"空き")+'</strong>'+(c?'<small>タップで外す</small>':'');
+    button.disabled=!id;
+    button.addEventListener("click",()=>{
+      if(!saveData.equipped[i])return;
+      const removed=character(saveData.equipped[i]).name;
+      saveData.equipped[i]=null;
+      activeFormationSlot=i;
+      persist();
+      ui.characterInfo.textContent=removed+" を編成から外したよ！";
+      if(gameScene)gameScene.refreshAbilities();
+    });
     ui.roster.appendChild(button);
   }
-  ui.characterInfo.textContent="変更するスロットを選び、下のキャラクターをタップ！";
+  ui.characterInfo.textContent="編成中のキャラをタップすると外せるよ。下のキャラは空いている枠へ左から順に入るよ！";
   renderFormationEffects();
   renderGameTeam();
   renderCollection();
@@ -146,13 +158,20 @@ function renderCollection(){
       card.disabled=!owned&&!selectable;
       card.addEventListener("click",()=>{
         if(!owned)return;
-        const alreadyAt=saveData.equipped.findIndex((id,index)=>id===c.id&&index!==activeFormationSlot);
-        if(alreadyAt!==-1){
+        if(saveData.equipped.includes(c.id)){
+          const alreadyAt=saveData.equipped.indexOf(c.id);
           ui.characterInfo.textContent=c.name+" はすでに SLOT "+(alreadyAt+1)+" に編成中！同じキャラは重複できないよ。";
           return;
         }
-        saveData.equipped[activeFormationSlot]=c.id;
+        const emptySlot=saveData.equipped.findIndex(id=>!id);
+        if(emptySlot===-1){
+          ui.characterInfo.textContent="編成枠がいっぱいだよ！編成中のキャラをタップして外してね。";
+          return;
+        }
+        saveData.equipped[emptySlot]=c.id;
+        activeFormationSlot=emptySlot;
         persist();
+        ui.characterInfo.textContent=c.name+" を SLOT "+(emptySlot+1)+" に編成したよ！";
         if(gameScene)gameScene.refreshAbilities();
       });
       const favButton=card.querySelector(".fav-toggle");
