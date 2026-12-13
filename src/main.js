@@ -48,14 +48,15 @@ const ui = {
   score:document.getElementById("score"),
   lives:document.getElementById("lives"),
   status:document.getElementById("status"),
-  stage:document.getElementById("stage-select"),
+  stagesGrid:document.getElementById("stages-grid"),
+  stageProgress:document.getElementById("stage-progress"),
   coins:document.getElementById("coins"),
   roster:document.getElementById("roster"),
   characterInfo:document.getElementById("character-info"),
   formationEffects:document.getElementById("formation-effects"),
   summon:document.getElementById("summon"),
   summonTen:document.getElementById("summon-ten"),
-  stageStart:document.getElementById("stage-start"),
+  stageStart:document.getElementById("stage-begin"),
   gachaResult:document.getElementById("gacha-result"),
   collection:document.getElementById("collection-list"),
   formationList:document.getElementById("formation-list"),
@@ -86,16 +87,37 @@ function renderGameTeam(){
     ui.gameTeam.appendChild(member);
   });
 }
+function getMaxUnlockedStage(){
+  const cleared=new Set(saveData.cleared);
+  let next=1;
+  while(next<=50&&cleared.has(next))next++;
+  return Math.min(50,next);
+}
+function renderStageGrid(){
+  if(!ui.stagesGrid)return;
+  const maxUnlocked=getMaxUnlockedStage();
+  if(selectedStage>maxUnlocked)selectedStage=maxUnlocked;
+  ui.stageProgress.textContent="クリア済み "+saveData.cleared.length+" / 50　・　選択可能 STAGE 01〜"+String(maxUnlocked).padStart(2,"0");
+  ui.stagesGrid.innerHTML="";
+  for(let n=1;n<=50;n++){
+    const cleared=saveData.cleared.includes(n);
+    const unlocked=n<=maxUnlocked;
+    const button=document.createElement("button");
+    button.type="button";
+    button.className="stage-card"+(n===selectedStage?" selected":"")+(cleared?" cleared":"")+(unlocked?"":" locked");
+    button.disabled=!unlocked;
+    button.innerHTML='<span class="stage-card-number">'+String(n).padStart(2,"0")+'</span><small>'+(n%10===0?"★ BOSS":cleared?"CLEAR":unlocked?"PLAY":"LOCKED")+'</small>';
+    button.addEventListener("click",()=>{
+      selectedStage=n;
+      renderStageGrid();
+    });
+    ui.stagesGrid.appendChild(button);
+  }
+  ui.stageStart.textContent="STAGE "+String(selectedStage).padStart(2,"0")+" を開始 ▶";
+}
 function renderMeta() {
   ui.coins.textContent = String(saveData.coins);
-  ui.stage.innerHTML = "";
-  for (let n=1;n<=50;n++) {
-    const option=document.createElement("option");
-    option.value=String(n);
-    option.textContent=n%10===0 ? "STAGE "+String(n).padStart(2,"0")+" ★BOSS" : "STAGE "+String(n).padStart(2,"0");
-    ui.stage.appendChild(option);
-  }
-  ui.stage.value=String(selectedStage);
+  renderStageGrid();
   ui.roster.innerHTML="";
   for(let i=0;i<5;i++){
     const button=document.createElement("button");
@@ -267,17 +289,16 @@ function showScreen(name){
 document.querySelectorAll("[data-go]").forEach(button=>{
   button.addEventListener("click",()=>{
     const destination=button.dataset.go;
+    if(destination==="game"){showScreen("stages");renderStageGrid();return;}
     showScreen(destination);
-    if(destination==="game"&&gameScene)gameScene.scene.restart({stage:selectedStage});
   });
 });
-document.getElementById("home-play").addEventListener("click",()=>{showScreen("game");if(gameScene)gameScene.scene.restart({stage:selectedStage});});
+document.getElementById("home-play").addEventListener("click",()=>{showScreen("stages");renderStageGrid();});
 ui.summon.addEventListener("click",()=>summon(1));
 document.querySelectorAll("[data-gacha]").forEach(button=>button.addEventListener("click",()=>setGachaMode(button.dataset.gacha)));
 ui.formationSort.addEventListener("change",()=>{formationSort=ui.formationSort.value;renderCollection();});
 setGachaMode("normal");
 ui.summonTen.addEventListener("click",()=>summon(10));
-ui.stage.addEventListener("change",()=>selectedStage=Number(ui.stage.value));
 ui.stageStart.addEventListener("click",()=>{
   showScreen("game");
   if(gameScene) gameScene.scene.restart({stage:selectedStage});
@@ -556,7 +577,7 @@ class BreakerScene extends Phaser.Scene {
     const scoreCoins=Math.floor(this.score/100),bonus=first?(this.stageNumber%10===0?900:300):0;
     const reward=scoreCoins+bonus;saveData.coins+=reward;
     if(first)saveData.cleared.push(this.stageNumber);
-    selectedStage=Math.min(50,this.stageNumber+1);persist();renderMeta();
+    selectedStage=Math.min(50,getMaxUnlockedStage());persist();renderMeta();
     this.showCenterMessage("STAGE CLEAR!","+"+reward+" COINS  •  TAP TO CONTINUE");
     this.showStatus("STAGE CLEAR!");
   }
