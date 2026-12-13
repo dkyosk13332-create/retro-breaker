@@ -427,6 +427,7 @@ class BreakerScene extends Phaser.Scene {
     if(this.gameOverOverlay){this.gameOverOverlay.remove();this.gameOverOverlay=null;}
     this.paddleY=470;
     this.balls=[];this.powerups=[];this.paddleHits=0;this.pierceHits=0;
+    this.launchVelocityWatchUntil=0;this.nextLaunchVelocityCheckAt=0;
     this.paddleBoostUntil=0;this.paddleBaseWidth=78;this.paddlePowerupApplied=false;this.piercePowerUntil=0;
     this.cameras.main.setBackgroundColor("#151a2d");
     this.drawBackground();
@@ -582,26 +583,28 @@ class BreakerScene extends Phaser.Scene {
       brick.hp=hp;brick.maxHp=hp;brick.type=type;brick.powerType=powerType;brick.isBoss=this.stageNumber%10===0&&row<2;
       this.physics.add.existing(brick,true);this.bricks.add(brick);this.totalBricks++;
       if(type==="iron"){
-        const spikes=this.add.graphics();
+        // ブロック中心を原点にしたローカル描画へ変更。全頂点を内側へ inset し、
+        // 線幅も細くして隣接セル・空白セルへ棘が出ないようにする。
+        const spikes=this.add.graphics().setPosition(x,y).setDepth(2);
         spikes.fillStyle(0x9aa5b7,1);
-        spikes.lineStyle(1,0x424b5b,1);
-        const halfW=brickW/2,halfH=brickH/2;
-        // 棘はすべて鉄ブロック本体の内側に描画し、隣接ブロックへはみ出さないようにする。
+        spikes.lineStyle(0.5,0x424b5b,1);
+        const halfW=Math.max(1,brickW/2-1.5),halfH=Math.max(1,brickH/2-1);
+        const tri=(x1,y1,x2,y2,x3,y3)=>{
+          const clampX=v=>Phaser.Math.Clamp(v,-halfW,halfW);
+          const clampY=v=>Phaser.Math.Clamp(v,-halfH,halfH);
+          spikes.fillTriangle(clampX(x1),clampY(y1),clampX(x2),clampY(y2),clampX(x3),clampY(y3));
+          spikes.strokeTriangle(clampX(x1),clampY(y1),clampX(x2),clampY(y2),clampX(x3),clampY(y3));
+        };
         for(let i=0;i<5;i++){
-          const sx=x-halfW*0.65+i*(brickW*0.325);
-          spikes.fillTriangle(sx-1.5,y-halfH+2,sx+1.5,y-halfH+2,sx,y-halfH+5);
-          spikes.strokeTriangle(sx-1.5,y-halfH+2,sx+1.5,y-halfH+2,sx,y-halfH+5);
-          spikes.fillTriangle(sx-1.5,y+halfH-2,sx+1.5,y+halfH-2,sx,y+halfH-5);
-          spikes.strokeTriangle(sx-1.5,y+halfH-2,sx+1.5,y+halfH-2,sx,y+halfH-5);
+          const sx=-halfW*0.72+i*(halfW*1.44/4);
+          tri(sx-1.1,-halfH+0.8,sx+1.1,-halfH+0.8,sx,-halfH+3.2);
+          tri(sx-1.1,halfH-0.8,sx+1.1,halfH-0.8,sx,halfH-3.2);
         }
         for(let i=0;i<2;i++){
-          const sy=y-halfH*0.35+i*(brickH*0.35);
-          spikes.fillTriangle(x-halfW+2,sy-1.5,x-halfW+2,sy+1.5,x-halfW+5,sy);
-          spikes.strokeTriangle(x-halfW+2,sy-1.5,x-halfW+2,sy+1.5,x-halfW+5,sy);
-          spikes.fillTriangle(x+halfW-2,sy-1.5,x+halfW-2,sy+1.5,x+halfW-5,sy);
-          spikes.strokeTriangle(x+halfW-2,sy-1.5,x+halfW-2,sy+1.5,x+halfW-5,sy);
+          const sy=-halfH*0.35+i*(halfH*0.7);
+          tri(-halfW+0.8,sy-1.1,-halfW+0.8,sy+1.1,-halfW+3.2,sy);
+          tri(halfW-0.8,sy-1.1,halfW-0.8,sy+1.1,halfW-3.2,sy);
         }
-        spikes.setDepth(2);
       }
       const effectMarks={multiball:"+",double:"×2",life:"♥",pierce:"P",paddle:"↔",none:""};
       const label=type==="powerup"?effectMarks[powerType]:type==="iron"?"◆":hp>1?String(hp):"";
@@ -743,7 +746,17 @@ class BreakerScene extends Phaser.Scene {
   startOrRestart(){
     if(this.ended){if(this.gameOverOverlay)return;this.scene.restart({stage:this.clearComplete?selectedStage:this.stageNumber});return;}
     if(this.launched)return;
-    this.launched=true;this.ball.body.setVelocity(BALL_SPEED*.58,-BALL_SPEED*.81);
+    // モバイル環境で物理ワールドが停止状態のまま入力だけ受け取るケースを防ぐ。
+    this.launched=true;
+    this.physics.world.resume();
+    if(this.ball&&this.ball.active&&this.ball.body){
+      this.ball.body.enable=true;
+      this.ball.body.moves=true;
+      this.ball.body.setVelocity(BALL_SPEED*.58,-BALL_SPEED*.81);
+    }
+    // 発射直後に物理速度がゼロのままなら、短時間だけ発射速度を再適用する。
+    this.launchVelocityWatchUntil=this.time.now+1400;
+    this.nextLaunchVelocityCheckAt=this.time.now+250;
     this.showStatus("GOOD LUCK!");this.titleTexts.forEach(t=>t.destroy());
   }
   hitPaddle(ball,paddle){
@@ -1144,6 +1157,22 @@ class BreakerScene extends Phaser.Scene {
     });
     this.powerups=this.powerups.filter(item=>item.active);
     if(!this.launched||this.ended)return;
+    // 発射直後に物理エンジン側の速度が反映されない場合の保険。
+    // 通常移動が始まった後は介入せず、ボス演出中も対象外にする。
+    if(!this.bossActive&&this.launchVelocityWatchUntil&&this.time.now<=this.launchVelocityWatchUntil&&this.time.now>=this.nextLaunchVelocityCheckAt){
+      const primary=this.ball;
+      if(primary&&primary.active&&primary.body&&primary.body.speed<5){
+        this.physics.world.resume();
+        primary.body.enable=true;
+        primary.body.moves=true;
+        primary.body.setVelocity(BALL_SPEED*.58,-BALL_SPEED*.81);
+        this.nextLaunchVelocityCheckAt=this.time.now+250;
+      }else{
+        this.launchVelocityWatchUntil=0;
+      }
+    }else if(this.time.now>this.launchVelocityWatchUntil){
+      this.launchVelocityWatchUntil=0;
+    }
     this.balls.slice().forEach(ball=>{
       if(ball.active&&ball.y>HEIGHT+12){ball.destroy();this.balls=this.balls.filter(b=>b!==ball);}
     });
