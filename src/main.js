@@ -562,6 +562,9 @@ class BreakerScene extends Phaser.Scene {
     const brickW=(usableWidth-gapX*(cols-1))/cols;
     const brickH=cols<=8?15:cols<=10?13:cols<=12?11:cols<=14?10:9;
     const rows=Math.ceil(targetCount/cols);
+    // Keep stage gimmicks five brick-row intervals below the lowest brick row.
+    this.gimmickBaseY=58+(rows-1)*(brickH+gapY)+brickH/2+5*(brickH+gapY);
+    this.gimmickBrickStep=brickH+gapY;
     const startX=(WIDTH-(cols*brickW+(cols-1)*gapX))/2+brickW/2;
     // ステージごとに3種類のブロック配置からランダム抽選。
     this.layoutPattern=Phaser.Math.Between(0,2);
@@ -636,8 +639,9 @@ class BreakerScene extends Phaser.Scene {
     // 迷路ギミックは囲わず、横一列に並んだ短いバーだけで構成する。
     // バー同士の隙間をボールが通れるシンプルな進路障害物。
     const wallGroup=this.physics.add.staticGroup();
+    const mazeY=this.gimmickBaseY+4;
     const walls=[
-      [82,348,52,8],[180,348,52,8],[278,348,52,8]
+      [82,mazeY,52,8],[180,mazeY,52,8],[278,mazeY,52,8]
     ];
     walls.forEach(([x,y,w,h])=>{
       const wall=this.add.rectangle(x,y,w,h,0x66738d).setStrokeStyle(1,0xb5c3d8).setDepth(2);
@@ -648,9 +652,10 @@ class BreakerScene extends Phaser.Scene {
     this.mazeWalls=wallGroup;
   }
   addIronGates(){
-    // 横・縦・短いゲート。発光レールと警告灯で閉鎖／開放を視認しやすくする。
-    // 発射位置・パドル周辺から距離を取るため、全ゲートを上へ60px移動。
-    const specs=[[104,314,112,7,0],[256,345,7,76,1],[180,378,58,7,0]];
+    // 横・縦・短いゲート。最も下に伸びる縦ゲートの下端が、
+    // 最下段ブロックから5ブロック分の間隔を空けるよう配置する。
+    const gateCenterY=this.gimmickBaseY+38;
+    const specs=[[104,gateCenterY-31,112,7,0],[256,gateCenterY,7,76,1],[180,gateCenterY+33,58,7,0]];
     this.ironGates=[];
     specs.forEach(([x,y,w,h,orientation])=>{
       const glow=this.add.rectangle(x,y,w+8,h+8,0x55cfff,0.12).setStrokeStyle(1,0x55cfff,0.75).setDepth(2);
