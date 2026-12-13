@@ -338,7 +338,8 @@ class BreakerScene extends Phaser.Scene {
     if(this.balls)this.balls.forEach(ball=>ball.pierceRemaining=this.waterPower);
   }
   createBall(x,y,extra){
-    const ball=this.add.circle(x,y,7,extra?0x9cf5ff:0xffe28a);
+    const piercingNow=this.time.now<(this.piercePowerUntil||0);
+    const ball=this.add.circle(x,y,7,piercingNow?0x78e6f0:0xffe28a);
     this.physics.add.existing(ball);
     ball.body.setCircle(7);ball.body.setCollideWorldBounds(true);ball.body.setBounce(1,1);
     ball.body.onWorldBounds=true;ball.body.setVelocity(0,0);
@@ -511,7 +512,7 @@ class BreakerScene extends Phaser.Scene {
     if(!item.active||this.ended)return;
     const type=item.powerType;item.label.destroy();item.destroy();this.powerups=this.powerups.filter(p=>p.active);
     if(type==="pierce"){
-      this.piercePowerUntil=this.time.now+5000;this.balls.forEach(ball=>ball.pierceUntil=this.piercePowerUntil);
+      this.piercePowerUntil=this.time.now+5000;this.balls.forEach(ball=>{ball.pierceUntil=this.piercePowerUntil;ball.setFillStyle(0x78e6f0);});
       this.showStatus("PIERCE! 5 SECONDS");
     }else if(type==="double"){
       const originals=this.balls.filter(ball=>ball.active).slice();
@@ -559,6 +560,8 @@ class BreakerScene extends Phaser.Scene {
   updateHud(){ui.score.textContent=String(this.score).padStart(6,"0");ui.lives.textContent="♥".repeat(Math.max(0,this.lives));ui.lives.setAttribute("aria-label",this.lives+" lives");}
   showStatus(message){ui.status.textContent=message;}
   update(){
+    const piercingColorActive=this.time.now<(this.piercePowerUntil||0);
+    this.balls.forEach(ball=>{if(ball.active)ball.setFillStyle(piercingColorActive?0x78e6f0:0xffe28a);});
     if(this.paddleBoostUntil&&this.time.now>=this.paddleBoostUntil){
       this.paddleBoostUntil=0;this.paddle.setSize(this.paddleBaseWidth,12);this.paddle.body.setSize(this.paddleBaseWidth,12,true);this.paddle.body.updateFromGameObject();
     }
