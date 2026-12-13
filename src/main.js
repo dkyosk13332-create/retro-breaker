@@ -3,23 +3,15 @@ const HEIGHT = 560;
 const BALL_SPEED = 300;
 const SAVE_KEY = "retro-breaker-save-v1";
 
-const CHARACTERS = [
-  {id:"火",name:"火",rarity:3,strokes:4,element:"fire",desc:"ブロックへのダメージアップ"},
-  {id:"水",name:"水",rarity:3,strokes:4,element:"water",desc:"ボールの貫通ブロック数アップ"},
-  {id:"木",name:"木",rarity:3,strokes:4,element:"wood",desc:"パドル反射時にボールを分裂"},
-  {id:"炎",name:"炎",rarity:4,strokes:8,element:"fire",desc:"ブロックへのダメージアップ"},
-  {id:"森",name:"森",rarity:4,strokes:12,element:"wood",desc:"パドル反射時にボールを分裂"},
-  {id:"氷",name:"氷",rarity:4,strokes:6,element:"water",desc:"ボールの貫通ブロック数アップ"},
-  {id:"龍",name:"龍",rarity:5,strokes:16,element:"none",desc:"特殊効果なし"},
-  {id:"雷",name:"雷",rarity:5,strokes:13,element:"none",desc:"特殊効果なし"},
-  {id:"星",name:"星",rarity:4,strokes:9,element:"none",desc:"特殊効果なし"},
-  {id:"7",name:"7",rarity:2,strokes:2,element:"score",desc:"スコア倍率アップ"},
-  {id:"9",name:"9",rarity:2,strokes:2,element:"score",desc:"スコア倍率アップ"},
-  {id:"A",name:"A",rarity:1,strokes:3,element:"none",desc:"パドル延長"},
-  {id:"B",name:"B",rarity:1,strokes:2,element:"none",desc:"パドル延長"},
-  {id:"あ",name:"あ",rarity:1,strokes:3,element:"none",desc:"ライフ＋1"},
-  {id:"い",name:"い",rarity:1,strokes:2,element:"none",desc:"ライフ＋1"}
+const CHARACTER_CATALOG = window.RETRO_CHARACTER_DATA || [];
+// 旧バージョンで入手済みの「龍」は、所持データを失わないためレガシーキャラとして保持。
+// 新しい2,217種類のガチャ排出・公式図鑑数には含めない。
+const LEGACY_CHARACTERS = [
+  {id:"龍",name:"龍",rarity:5,strokes:16,element:"none",category:"legacy",legacy:true,desc:"旧バージョンのキャラクター"}
 ];
+const CHARACTERS = [...CHARACTER_CATALOG, ...LEGACY_CHARACTERS];
+const CHARACTER_BY_ID = new Map(CHARACTERS.map(c=>[c.id,c]));
+let collectionVisibleCount = 100;
 
 function loadSave() {
   try {
@@ -63,6 +55,9 @@ const ui = {
   stageStart:document.getElementById("stage-begin"),
   gachaResult:document.getElementById("gacha-result"),
   collection:document.getElementById("collection-list"),
+  collectionSearch:document.getElementById("collection-search"),
+  collectionProgress:document.getElementById("collection-progress"),
+  collectionMore:document.getElementById("collection-more"),
   formationList:document.getElementById("formation-list"),
   formationSort:document.getElementById("formation-sort"),
   summonLabel:document.getElementById("summon-label"),
@@ -74,7 +69,7 @@ function persist() {
   localStorage.setItem(SAVE_KEY, JSON.stringify(saveData));
   renderMeta();
 }
-function character(id) { return CHARACTERS.find(c => c.id === id) || CHARACTERS[11]; }
+function character(id) { return CHARACTER_BY_ID.get(id) || CHARACTER_BY_ID.get("A"); }
 function equippedCharacters() { return saveData.equipped.filter(Boolean).map(character); }
 function hasElement(element) { return equippedCharacters().some(c => c.element === element); }
 
@@ -162,6 +157,10 @@ function renderFormationEffects(){
   if(wood)effects.push("🌳 木属性：パドル反射 "+Math.max(1,11-wood)+"回ごとに分裂（装備 "+wood+"体）");
   effects.push("合計画数："+totalStrokes+"画　"+(blastLevel>0?"💥 爆破：Lv."+blastLevel:"💥 爆破：未発動"));
   if(score>1)effects.push("⭐ スコア倍率："+score.toFixed(2)+"倍");
+  const life=chars.filter(c=>c.element==="life").length;
+  const paddle=chars.filter(c=>c.element==="paddle").length;
+  if(life)effects.push("❤️ ステージ開始時ライフ ＋"+life);
+  if(paddle)effects.push("↔ パドル幅 ＋"+(paddle*10)+"px（ステージ中）");
   ui.formationEffects.innerHTML="<strong>発動中のチーム効果</strong>"+(effects.length?effects.map(e=>"<p>"+e+"</p>").join(""):"<p>現在、特殊効果はありません。</p>");
 }
 function renderCollection(){
@@ -172,7 +171,8 @@ function renderCollection(){
     obtained:(a,b)=>saveData.owned.indexOf(a.id)-saveData.owned.indexOf(b.id),
     favorite:(a,b)=>(saveData.favorites.includes(b.id)?1:0)-(saveData.favorites.includes(a.id)?1:0)||b.rarity-a.rarity
   };
-  const all=CHARACTERS.slice().sort(sorters[formationSort]||sorters.rarity);
+  const sort=sorters[formationSort]||sorters.rarity;
+  const all=[...CHARACTER_CATALOG,...LEGACY_CHARACTERS.filter(c=>saveData.owned.includes(c.id))].sort(sort);
   const draw=(container,items,selectable)=>{
     if(!container)return;
     container.innerHTML="";
@@ -208,7 +208,15 @@ function renderCollection(){
     });
   };
   draw(ui.formationList,all.filter(c=>saveData.owned.includes(c.id)),true);
-  draw(ui.collection,all,false);
+  const query=(ui.collectionSearch?.value||"").trim().toLocaleLowerCase();
+  const matches=all.filter(c=>!query||c.name.toLocaleLowerCase().includes(query)||c.id.toLocaleLowerCase().includes(query));
+  const visible=matches.slice(0,collectionVisibleCount);
+  draw(ui.collection,visible,false);
+  if(ui.collectionProgress)ui.collectionProgress.textContent="図鑑 "+CHARACTER_CATALOG.length+"種類 ・ 入手 "+saveData.owned.filter(id=>CHARACTER_CATALOG.some(c=>c.id===id)).length+"種類"+(query?" ・ 検索 "+matches.length+"件":"");
+  if(ui.collectionMore){
+    ui.collectionMore.hidden=visible.length>=matches.length;
+    ui.collectionMore.textContent="もっと表示（"+visible.length+" / "+matches.length+"）";
+  }
 }
 function toggleFavorite(id){
   if(saveData.favorites.includes(id))saveData.favorites=saveData.favorites.filter(x=>x!==id);
@@ -269,28 +277,39 @@ function requestSummon(count){
     (gachaMode==="normal"?"通常":gachaMode==="rare"?"★3〜★5限定":"未入手限定")+"ガチャを引くために "+cost.toLocaleString("ja-JP")+" コインを使うよ。現在の所持コイン："+saveData.coins.toLocaleString("ja-JP")+"枚。",
     "引く",()=>summon(count));
 }
+function chooseCharacterByRarity(pool,rareOnly=false){
+  const weights=rareOnly?{3:30,4:14,5:4}:{1:22,2:30,3:30,4:14,5:4};
+  const tiers=Object.entries(weights).map(([rarity,weight])=>({rarity:Number(rarity),weight,items:pool.filter(c=>c.rarity===Number(rarity))})).filter(t=>t.items.length);
+  const total=tiers.reduce((sum,t)=>sum+t.weight,0);
+  if(!total)return pool[Math.floor(Math.random()*pool.length)];
+  let roll=Math.random()*total;
+  for(const tier of tiers){
+    if(roll<tier.weight)return tier.items[Math.floor(Math.random()*tier.items.length)];
+    roll-=tier.weight;
+  }
+  return pool[Math.floor(Math.random()*pool.length)];
+}
 function summon(count) {
   const cost=(gachaMode==="normal"?100:500)*(count===10?9:1);
   if(saveData.coins<cost){ui.gachaResult.textContent="コインが足りないよ！";return;}
-  let pool=CHARACTERS.slice();
+  let pool=CHARACTER_CATALOG.slice();
   if(gachaMode==="rare")pool=pool.filter(c=>c.rarity>=3);
   if(gachaMode==="unowned")pool=pool.filter(c=>!saveData.owned.includes(c.id));
   if(pool.length===0){ui.gachaResult.textContent="対象キャラクターは全員入手済み！";return;}
   saveData.coins-=cost;
-  const results=[],duplicates=[];
+  const results=[];
+  const duplicateCoinsByRarity={1:10,2:20,3:50,4:100,5:300};
   for(let i=0;i<count;i++){
-    let candidates=pool;
-    if(gachaMode==="normal"){
-      const roll=Math.random();
-      const rarity=roll<.04?5:roll<.18?4:roll<.48?3:roll<.78?2:1;
-      const tier=pool.filter(c=>c.rarity===rarity);
-      if(tier.length)candidates=tier;
-    }
-    const pick=candidates[Math.floor(Math.random()*candidates.length)];
+    const pick=chooseCharacterByRarity(pool,gachaMode==="rare");
     const isNew=!saveData.owned.includes(pick.id);
-    results.push({id:pick.id,isNew});
-    if(!isNew){duplicates.push(pick.id);saveData.coins+=20;}
-    else{saveData.owned.push(pick.id);}
+    if(!isNew){
+      const duplicateCoins=duplicateCoinsByRarity[pick.rarity]||10;
+      saveData.coins+=duplicateCoins;
+      results.push({id:pick.id,isNew:false,duplicateCoins});
+    }else{
+      saveData.owned.push(pick.id);
+      results.push({id:pick.id,isNew:true,duplicateCoins:0});
+    }
     if(gachaMode==="unowned")pool=pool.filter(c=>c.id!==pick.id);
     if(pool.length===0)break;
   }
@@ -298,7 +317,8 @@ function summon(count) {
   ui.gachaResult.innerHTML="";
   const heading=document.createElement("div");
   heading.className="gacha-result-heading";
-  heading.textContent="GACHA RESULT";
+  const duplicateTotal=results.reduce((sum,r)=>sum+r.duplicateCoins,0);
+  heading.textContent="GACHA RESULT"+(duplicateTotal?" · 重複コイン +"+duplicateTotal:"");
   ui.gachaResult.appendChild(heading);
   if(results.length){
     const cards=document.createElement("div");
@@ -316,7 +336,7 @@ function summon(count) {
       const element=document.createElement("span");
       element.textContent=c.element.toUpperCase()+" · "+c.strokes+"画";
       const desc=document.createElement("p");
-      desc.textContent=c.desc;
+      desc.textContent=c.desc+(result.duplicateCoins?" / 重複 +"+result.duplicateCoins+" COIN":"");
       if(badge)card.append(badge);
       card.append(rarity,name,element,desc);
       cards.appendChild(card);
@@ -328,7 +348,7 @@ function summon(count) {
     empty.textContent="獲得結果はありませんでした。";
     ui.gachaResult.appendChild(empty);
   }
- }
+}
 function showScreen(name){
   const target=document.getElementById("screen-"+name);
   if(!target)return;
@@ -377,11 +397,11 @@ class BreakerScene extends Phaser.Scene {
   create(){
     gameScene=this;
     this.scale.refresh();
-    this.score=0;this.lives=3;this.ended=false;this.launched=false;this.clearComplete=false;
+    this.score=0;this.lives=Math.min(9,3+equippedCharacters().filter(c=>c.element==="life").length);this.ended=false;this.launched=false;this.clearComplete=false;
     if(this.gameOverOverlay){this.gameOverOverlay.remove();this.gameOverOverlay=null;}
     this.paddleY=470;
     this.balls=[];this.powerups=[];this.paddleHits=0;this.pierceHits=0;
-    this.paddleBoostUntil=0;this.paddleBaseWidth=78;this.piercePowerUntil=0;
+    this.paddleBoostUntil=0;this.paddleBaseWidth=78;this.paddlePowerupApplied=false;this.piercePowerUntil=0;
     this.cameras.main.setBackgroundColor("#151a2d");
     this.drawBackground();
     this.physics.world.setBounds(0,0,WIDTH,HEIGHT);
@@ -424,6 +444,10 @@ class BreakerScene extends Phaser.Scene {
     this.blastDamage=1+this.firePower;
     this.scoreMultiplier=chars.filter(c=>c.element==="score").reduce((m,c)=>m*(1+Number(c.id)/10),1);
     this.scoreMultiplier=Math.max(1,this.scoreMultiplier);
+    this.paddlePower=chars.filter(c=>c.element==="paddle").length;
+    this.paddleBaseWidth=Math.min(128,78+this.paddlePower*10);
+    const paddleWidth=this.paddlePowerupApplied?Math.max(this.paddleBaseWidth,116):this.paddleBaseWidth;
+    if(this.paddle){this.paddle.setSize(paddleWidth,12);this.paddle.body.setSize(paddleWidth,12,true);this.paddle.body.updateFromGameObject();}
     if(this.balls)this.balls.forEach(ball=>ball.pierceRemaining=this.waterPower);
   }
   createBall(x,y,extra){
@@ -509,7 +533,8 @@ class BreakerScene extends Phaser.Scene {
   }
   movePaddle(x){
     if(!this.paddle||this.ended)return;
-    this.paddle.x=Phaser.Math.Clamp(x,47,WIDTH-47);this.paddle.body.updateFromGameObject();
+    const halfWidth=this.paddle.width/2;
+    this.paddle.x=Phaser.Math.Clamp(x,halfWidth+8,WIDTH-halfWidth-8);this.paddle.body.updateFromGameObject();
     if(!this.launched&&this.ball){this.ball.setPosition(this.paddle.x,this.paddle.y-16);this.ball.body.reset(this.ball.x,this.ball.y);}
   }
   startOrRestart(){
@@ -708,7 +733,7 @@ class BreakerScene extends Phaser.Scene {
     }else if(type==="life"){
       this.lives=Math.min(9,this.lives+1);this.updateHud();this.showStatus("1 UP!");
     }else if(type==="paddle"){
-      this.paddleBoostUntil=0;this.paddle.setSize(116,12);this.paddle.body.setSize(116,12,true);this.paddle.body.updateFromGameObject();this.showStatus("WIDE PADDLE! PERMANENT");
+      this.paddleBoostUntil=0;this.paddlePowerupApplied=true;this.paddleBaseWidth=Math.max(this.paddleBaseWidth,116);this.paddle.setSize(this.paddleBaseWidth,12);this.paddle.body.setSize(this.paddleBaseWidth,12,true);this.paddle.body.updateFromGameObject();this.showStatus("WIDE PADDLE! PERMANENT");
     }
   }
   stageClear(){
