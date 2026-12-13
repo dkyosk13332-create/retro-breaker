@@ -565,6 +565,7 @@ class BreakerScene extends Phaser.Scene {
     // Keep stage gimmicks five brick-row intervals below the lowest brick row.
     this.gimmickBaseY=58+(rows-1)*(brickH+gapY)+brickH/2+5*(brickH+gapY);
     this.gimmickBrickStep=brickH+gapY;
+    this.gimmickBrickStepX=brickW+gapX;
     const startX=(WIDTH-(cols*brickW+(cols-1)*gapX))/2+brickW/2;
     // ステージごとに3種類のブロック配置からランダム抽選。
     this.layoutPattern=Phaser.Math.Between(0,2);
@@ -742,6 +743,24 @@ class BreakerScene extends Phaser.Scene {
     });
     Phaser.Utils.Array.Shuffle(candidates);
     const chosen=candidates.slice(0,pairCount*2);
+    // ワープゲートの周囲はブロックを1マス分空け、ゲートとブロックが重ならないようにする。
+    const clearX=this.gimmickBrickStepX||40;
+    const clearY=this.gimmickBrickStep||24;
+    const portalClearance=chosen.map(({x,y})=>({x,y}));
+    this.bricks.getChildren().slice().forEach(brick=>{
+      if(!brick.active)return;
+      const overlapsPortalClearance=portalClearance.some(portal=>
+        Math.abs(brick.x-portal.x)<=clearX*1.05 &&
+        Math.abs(brick.y-portal.y)<=clearY*1.05
+      );
+      if(overlapsPortalClearance){
+        if(brick.labelText&&brick.labelText.active)brick.labelText.destroy();
+        if(brick.movementTween)brick.movementTween.stop();
+        if(brick.movementMark&&brick.movementMark.active)brick.movementMark.destroy();
+        brick.destroy();
+        this.totalBricks=Math.max(0,(this.totalBricks||1)-1);
+      }
+    });
     this.warpPortals=[];
     for(let pair=0;pair<pairCount;pair++){
       const pairColor=palette[pair];
