@@ -300,6 +300,14 @@ document.querySelectorAll("[data-go]").forEach(button=>{
   });
 });
 document.getElementById("home-play").addEventListener("click",()=>{showScreen("stages");renderStageGrid();});
+document.querySelectorAll("[data-shop-purchase]").forEach(button=>button.addEventListener("click",()=>{
+  const message=document.getElementById("shop-message");
+  if(message)message.textContent="コイン購入は決済サービスとの連携後に利用できるようになるよ！";
+}));
+document.getElementById("watch-reward-ad").addEventListener("click",()=>{
+  const message=document.getElementById("shop-message");
+  if(message)message.textContent="動画広告は広告配信サービスとの連携後に視聴・コイン獲得できるよ！";
+});
 ui.summon.addEventListener("click",()=>summon(1));
 document.querySelectorAll("[data-gacha]").forEach(button=>button.addEventListener("click",()=>setGachaMode(button.dataset.gacha)));
 ui.formationSort.addEventListener("change",()=>{formationSort=ui.formationSort.value;renderCollection();});
