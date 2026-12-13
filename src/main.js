@@ -644,14 +644,65 @@ class BreakerScene extends Phaser.Scene {
     }
   }
   stageClear(){
-    if(this.ended)return;this.ended=true;this.clearComplete=true;this.balls.forEach(b=>b.body.setVelocity(0,0));
-    const first=!saveData.cleared.includes(this.stageNumber);
-    const scoreCoins=Math.floor(this.score/100),bonus=first?(this.stageNumber%10===0?900:300):0;
-    const reward=scoreCoins+bonus;saveData.coins+=reward;
-    if(first)saveData.cleared.push(this.stageNumber);
-    selectedStage=Math.min(50,getMaxUnlockedStage());persist();renderMeta();
-    this.showCenterMessage("STAGE CLEAR!","+"+reward+" COINS  •  TAP TO CONTINUE");
+    if(this.ended)return;
+    this.ended=true;
+    this.clearComplete=true;
+    this.balls.forEach(ball=>ball.body.setVelocity(0,0));
+    const firstClear=!saveData.cleared.includes(this.stageNumber);
+    const scoreCoins=Math.floor(this.score/100);
+    const firstClearBonus=firstClear?(this.stageNumber%10===0?900:300):0;
+    const totalReward=scoreCoins+firstClearBonus;
+    saveData.coins+=totalReward;
+    if(firstClear)saveData.cleared.push(this.stageNumber);
+    selectedStage=Math.min(50,getMaxUnlockedStage());
+    persist();
+    renderMeta();
+    this.showClearScreen({score:this.score,scoreCoins,firstClearBonus,totalReward,firstClear});
     this.showStatus("STAGE CLEAR!");
+  }
+  showClearScreen(result){
+    const panel=this.add.rectangle(WIDTH/2,HEIGHT/2,316,270,0x101323,.97).setStrokeStyle(3,0x78e6d0).setDepth(20);
+    const topLine=this.add.rectangle(WIDTH/2,HEIGHT/2-119,280,3,0xf7d66a).setDepth(21);
+    const title=this.add.text(WIDTH/2,HEIGHT/2-96,"STAGE CLEAR!",{
+      fontFamily:"monospace",fontSize:"25px",fontStyle:"bold",color:"#f7d66a",
+      stroke:"#a74465",strokeThickness:3
+    }).setOrigin(.5).setDepth(21);
+    const stage=this.add.text(WIDTH/2,HEIGHT/2-64,"STAGE "+String(this.stageNumber).padStart(2,"0")+(this.stageNumber%10===0?"  ★ BOSS":""),{
+      fontFamily:"monospace",fontSize:"11px",fontStyle:"bold",color:"#78e6d0"
+    }).setOrigin(.5).setDepth(21);
+    const scoreLabel=this.add.text(WIDTH/2-125,HEIGHT/2-25,"FINAL SCORE",{
+      fontFamily:"monospace",fontSize:"10px",color:"#aab2d1"
+    }).setOrigin(0,.5).setDepth(21);
+    const scoreValue=this.add.text(WIDTH/2+125,HEIGHT/2-25,String(result.score).padStart(6,"0"),{
+      fontFamily:"monospace",fontSize:"13px",fontStyle:"bold",color:"#ffffff"
+    }).setOrigin(1,.5).setDepth(21);
+    const scoreReward=this.add.text(WIDTH/2-125,HEIGHT/2+8,"SCORE REWARD",{
+      fontFamily:"monospace",fontSize:"10px",color:"#aab2d1"
+    }).setOrigin(0,.5).setDepth(21);
+    const scoreCoins=this.add.text(WIDTH/2+125,HEIGHT/2+8,"+"+result.scoreCoins+" COIN",{
+      fontFamily:"monospace",fontSize:"12px",fontStyle:"bold",color:"#f7d66a"
+    }).setOrigin(1,.5).setDepth(21);
+    const bonusLabel=this.add.text(WIDTH/2-125,HEIGHT/2+39,result.firstClear?"FIRST CLEAR BONUS":"FIRST CLEAR BONUS",{
+      fontFamily:"monospace",fontSize:"9px",color:"#aab2d1"
+    }).setOrigin(0,.5).setDepth(21);
+    const bonusValue=this.add.text(WIDTH/2+125,HEIGHT/2+39,result.firstClearBonus>0?"+"+result.firstClearBonus+" COIN":"0 COIN",{
+      fontFamily:"monospace",fontSize:"12px",fontStyle:"bold",color:result.firstClearBonus>0?"#78e6d0":"#8992b3"
+    }).setOrigin(1,.5).setDepth(21);
+    const divider=this.add.rectangle(WIDTH/2,HEIGHT/2+62,260,1,0x596184).setDepth(21);
+    const totalLabel=this.add.text(WIDTH/2-125,HEIGHT/2+85,"TOTAL REWARD",{
+      fontFamily:"monospace",fontSize:"11px",fontStyle:"bold",color:"#ffffff"
+    }).setOrigin(0,.5).setDepth(21);
+    const totalValue=this.add.text(WIDTH/2+125,HEIGHT/2+85,"+"+result.totalReward+" COIN",{
+      fontFamily:"monospace",fontSize:"17px",fontStyle:"bold",color:"#f7d66a"
+    }).setOrigin(1,.5).setDepth(21);
+    const note=this.add.text(WIDTH/2,HEIGHT/2+119,result.firstClear?(this.stageNumber%10===0?"BOSS FIRST CLEAR +900!":"FIRST CLEAR +300!"):"REPEAT CLEAR  •  SCORE REWARD ONLY",{
+      fontFamily:"monospace",fontSize:"8px",color:"#78e6d0"
+    }).setOrigin(.5).setDepth(21);
+    const continueText=this.add.text(WIDTH/2,HEIGHT/2+148,"TAP TO CONTINUE ▶",{
+      fontFamily:"monospace",fontSize:"10px",fontStyle:"bold",color:"#ffffff"
+    }).setOrigin(.5).setDepth(21);
+    this.tweens.add({targets:continueText,alpha:.35,duration:650,yoyo:true,repeat:-1});
+    this.clearScreenObjects=[panel,topLine,title,stage,scoreLabel,scoreValue,scoreReward,scoreCoins,bonusLabel,bonusValue,divider,totalLabel,totalValue,note,continueText];
   }
   loseLife(){
     if(this.ended||!this.launched)return;
