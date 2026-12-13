@@ -524,6 +524,7 @@ class BreakerScene extends Phaser.Scene {
       const effectColors={multiball:0xf7d66a,double:0xf08a3c,life:0xf07878,pierce:0x78e6f0,paddle:0xb69cff,none:0xffffff};
       const color=type==="powerup"?effectColors[powerType]:type==="bomb"?0xf07878:type==="element"?0xb69cff:type==="iron"?0x8c96a8:type==="normal"&&hp>1?0x8c542b:0xffffff;
       const brick=this.add.rectangle(x,y,brickW,brickH,color);
+      brick.gridRow=row;brick.gridCol=col;
       brick.hp=hp;brick.maxHp=hp;brick.type=type;brick.powerType=powerType;brick.isBoss=this.stageNumber%10===0&&row<2;
       this.physics.add.existing(brick,true);this.bricks.add(brick);this.totalBricks++;
       if(type==="iron"){
@@ -531,18 +532,18 @@ class BreakerScene extends Phaser.Scene {
         spikes.fillStyle(0x9aa5b7,1);
         spikes.lineStyle(1,0x424b5b,1);
         for(let i=0;i<5;i++){
-          const sx=x-16+i*8;
-          spikes.fillTriangle(sx-3,y-8,sx+3,y-8,sx,y-13);
-          spikes.strokeTriangle(sx-3,y-8,sx+3,y-8,sx,y-13);
-          spikes.fillTriangle(sx-3,y+8,sx+3,y+8,sx,y+13);
-          spikes.strokeTriangle(sx-3,y+8,sx+3,y+8,sx,y+13);
+          const sx=x-6+i*3;
+          spikes.fillTriangle(sx-1.5,y-4,sx+1.5,y-4,sx,y-6);
+          spikes.strokeTriangle(sx-1.5,y-4,sx+1.5,y-4,sx,y-6);
+          spikes.fillTriangle(sx-1.5,y+4,sx+1.5,y+4,sx,y+6);
+          spikes.strokeTriangle(sx-1.5,y+4,sx+1.5,y+4,sx,y+6);
         }
         for(let i=0;i<2;i++){
-          const sy=y-4+i*8;
-          spikes.fillTriangle(x-20,sy-3,x-20,sy+3,x-25,sy);
-          spikes.strokeTriangle(x-20,sy-3,x-20,sy+3,x-25,sy);
-          spikes.fillTriangle(x+20,sy-3,x+20,sy+3,x+25,sy);
-          spikes.strokeTriangle(x+20,sy-3,x+20,sy+3,x+25,sy);
+          const sy=y-2+i*4;
+          spikes.fillTriangle(x-9,sy-1.5,x-9,sy+1.5,x-11,sy);
+          spikes.strokeTriangle(x-9,sy-1.5,x-9,sy+1.5,x-11,sy);
+          spikes.fillTriangle(x+9,sy-1.5,x+9,sy+1.5,x+11,sy);
+          spikes.strokeTriangle(x+9,sy-1.5,x+9,sy+1.5,x+11,sy);
         }
         spikes.setDepth(1);
       }
