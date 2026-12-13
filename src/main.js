@@ -24,12 +24,13 @@ function loadSave() {
       rareGachaUnlocked: saved.rareGachaUnlocked === true,
       unownedGachaUnlocked: saved.unownedGachaUnlocked === true,
       cleared: Array.isArray(saved.cleared) ? saved.cleared : [],
+      unlockedGimmicks: Array.isArray(saved.unlockedGimmicks) ? saved.unlockedGimmicks : [],
       owned: Array.isArray(saved.owned) ? saved.owned : ["A","あ","い","B","7"],
       favorites: Array.isArray(saved.favorites) ? saved.favorites : [],
       equipped: Array.isArray(saved.equipped) ? Array.from({length:5},(_,i)=>saved.equipped[i]||null) : ["A","あ","い","B","7"]
     };
   } catch (_) {
-    return {coins:10000,testStarterCoinsGranted:true,testStarterCoinsV2Granted:true,rareGachaUnlocked:false,unownedGachaUnlocked:false,cleared:[],owned:["A","あ","い","B","7"],favorites:[],equipped:["A","あ","い","B","7"]};
+    return {coins:10000,testStarterCoinsGranted:true,testStarterCoinsV2Granted:true,rareGachaUnlocked:false,unownedGachaUnlocked:false,cleared:[],unlockedGimmicks:[],owned:["A","あ","い","B","7"],favorites:[],equipped:["A","あ","い","B","7"]};
   }
 }
 const saveData = loadSave();
@@ -90,23 +91,33 @@ function renderGameTeam(){
   });
 }
 function getNextStageNumber(){
-  // テストプレイで後半ステージを先にクリアした場合も、その次を解放する。
-  const highestCleared=saveData.cleared.reduce((max,stage)=>Math.max(max,Number(stage)||0),0);
-  return Math.min(50,Math.max(1,highestCleared+1));
+  // 通常進行は未クリアの最小ステージを次の目標にする。テスト解放ステージの先行クリアで進行が飛ばない。
+  for(let stage=1;stage<=50;stage++)if(!saveData.cleared.includes(stage))return stage;
+  return 50;
 }
-function getMaxUnlockedStage(){
-  // テスト用にSTAGE 1〜10は最初から選択可能。通常進行は最高クリア済み+1。
-  return Math.min(50,Math.max(10,getNextStageNumber()));
+function getUnlockedStageNumbers(){
+  // テスト用：各10ステージ区切りの最初（1/11/21/31/41）だけ先行選択可能。
+  const unlocked=new Set([1,11,21,31,41]);
+  for(let stage=1;stage<=50;stage++){
+    if(saveData.cleared.includes(stage)&&stage<50)unlocked.add(stage+1);
+  }
+  // 通常進行で順番に解放された範囲も選択可能にする。
+  for(let stage=1;stage<=50;stage++){
+    if(!saveData.cleared.includes(stage))break;
+    unlocked.add(stage);
+    if(stage<50)unlocked.add(stage+1);
+  }
+  return unlocked;
 }
 function renderStageGrid(){
   if(!ui.stagesGrid)return;
-  const maxUnlocked=getMaxUnlockedStage();
-  if(selectedStage>maxUnlocked)selectedStage=maxUnlocked;
-  ui.stageProgress.textContent="クリア済み "+saveData.cleared.length+" / 50　・　選択可能 STAGE 01〜"+String(maxUnlocked).padStart(2,"0");
+  const unlockedStages=getUnlockedStageNumbers();
+  if(!unlockedStages.has(selectedStage))selectedStage=1;
+  ui.stageProgress.textContent="クリア済み "+saveData.cleared.length+" / 50　・　テスト解放 01 / 11 / 21 / 31 / 41";
   ui.stagesGrid.innerHTML="";
   for(let n=1;n<=50;n++){
     const cleared=saveData.cleared.includes(n);
-    const unlocked=n<=maxUnlocked;
+    const unlocked=unlockedStages.has(n);
     const button=document.createElement("button");
     button.type="button";
     button.className="stage-card"+(n===selectedStage?" selected":"")+(cleared?" cleared":"")+(unlocked?"":" locked");
@@ -427,6 +438,7 @@ class BreakerScene extends Phaser.Scene {
     this.bossObstacles=this.physics.add.staticGroup();
     this.boss=null;this.bossHp=0;this.bossMaxHp=0;this.bossActive=false;
     this.makeBricks();
+    this.addStageGimmicks();
     this.createBall(WIDTH/2,this.paddleY-16,false);
     this.input.on("pointermove",p=>this.movePaddle(p.x));
     this.input.on("pointerdown",p=>{this.movePaddle(p.x);this.startOrRestart();});
@@ -483,6 +495,8 @@ class BreakerScene extends Phaser.Scene {
     ball.body.setCircle(4);ball.body.setCollideWorldBounds(true);ball.body.setBounce(1,1);
     ball.body.onWorldBounds=true;ball.body.setVelocity(0,0);
     this.physics.add.collider(ball,this.paddle,this.hitPaddle,null,this);
+    if(this.mazeWalls)this.physics.add.collider(ball,this.mazeWalls);
+    if(this.ironGates)this.ironGates.forEach(gate=>this.physics.add.collider(ball,gate));
     if(this.bossObstacles)this.physics.add.collider(ball,this.bossObstacles,(hitBall,obstacle)=>this.hitBossAidBlock(hitBall,obstacle),null,this);
     if(this.bossActive&&this.boss)this.physics.add.collider(ball,this.boss,()=>this.hitBoss(ball),null,this);
     // 通常の衝突判定は、貫通中のボールと鉄ブロック以外のブロックでは無効化する。
@@ -521,10 +535,23 @@ class BreakerScene extends Phaser.Scene {
     }
     const rows=Math.ceil(targetCount/cols);
     const startX=(WIDTH-(cols*brickW+(cols-1)*gapX))/2+brickW/2;
+    // ステージごとに3種類のブロック配置からランダム抽選。
+    this.layoutPattern=Phaser.Math.Between(0,2);
+    const candidates=[];
+    for(let row=0;row<rows;row++)for(let col=0;col<cols;col++){
+      const center=7.5+Math.sin((row+this.stageNumber)*0.72)*2.2;
+      let score=0;
+      if(this.layoutPattern===0){score= Math.abs(col-center) <= Math.max(2,7-row*0.22) ? 0 : 1;}
+      else if(this.layoutPattern===1){score= Math.abs(col-(center+((row%2===0)?-2:2))) <= 5.5 ? 0 : 1;}
+      else {score= ((col<5||col>10)&&row%3!==1)||(col>=5&&col<=10&&row%3===1) ? 0 : 1;}
+      candidates.push({row,col,score,order:Math.random()});
+    }
+    candidates.sort((a,b)=>a.score-b.score||a.order-b.order);
+    const selectedCells=new Set(candidates.slice(0,targetCount).map(cell=>cell.row*cols+cell.col));
     this.totalBricks=0;
     for(let row=0;row<rows;row++)for(let col=0;col<cols;col++){
       const cellIndex=row*cols+col;
-      if(cellIndex>=targetCount)continue;
+      if(!selectedCells.has(cellIndex))continue;
       // 全ステージ共通：14番目のマスにライフ＋1ブロックを必ず配置する。
       const guaranteedPowerups={2:"multiball",8:"double",14:"life",20:"pierce",26:"paddle",32:"none"};
       const guaranteedCell=[5,10,17,2,8,14,20,26,32].includes(cellIndex);
@@ -567,6 +594,63 @@ class BreakerScene extends Phaser.Scene {
       const label=type==="powerup"?effectMarks[powerType]:type==="iron"?"◆":hp>1?String(hp):"";
       if(label)brick.labelText=this.add.text(x,y,label,{fontFamily:"monospace",fontSize:type==="powerup"&&powerType==="double"?"6px":"6px",fontStyle:"bold",color:"#171a2b"}).setOrigin(.5).setDepth(2);
     }
+  }
+  addMazeWalls(){
+    // 迷路壁は壊せない固定障害物。通路を複数残して、反射を使いながら抜け道を探す。
+    const wallGroup=this.physics.add.staticGroup();
+    const walls=[
+      [92,382,116,8],[268,382,116,8],
+      [62,408,8,52],[150,408,8,52],[210,408,8,52],[298,408,8,52],
+      [106,434,92,8],[242,434,92,8]
+    ];
+    walls.forEach(([x,y,w,h])=>{
+      const wall=this.add.rectangle(x,y,w,h,0x66738d).setStrokeStyle(1,0xb5c3d8).setDepth(2);
+      wall.gimmickType="maze-wall";
+      this.physics.add.existing(wall,true);
+      wallGroup.add(wall);
+    });
+    this.mazeWalls=wallGroup;
+  }
+  addIronGates(){
+    // 横・縦・短いゲートを組み合わせ、閉鎖3秒／開放2秒で自動開閉。
+    const specs=[[104,374,112,7,0],[256,405,7,76,1],[180,438,58,7,0]];
+    this.ironGates=[];
+    specs.forEach(([x,y,w,h,orientation])=>{
+      const gate=this.add.rectangle(x,y,w,h,0x9aa5b7).setStrokeStyle(2,0xe3edf8).setDepth(3);
+      gate.gimmickType="iron-gate";
+      gate.orientation=orientation;
+      this.physics.add.existing(gate,true);
+      this.ironGates.push(gate);
+      this.add.text(x,y,orientation?"║":"━",{fontFamily:"monospace",fontSize:"9px",fontStyle:"bold",color:"#182033"}).setOrigin(.5).setDepth(4);
+    });
+    this.ironGatesOpen=false;
+    this.ironGateTimer=this.time.addEvent({delay:3000,loop:true,callback:()=>{
+      this.ironGatesOpen=!this.ironGatesOpen;
+      this.ironGates.forEach(gate=>{
+        if(!gate.active)return;
+        if(this.ironGatesOpen){
+          gate.disableBody(true,true);
+        }else{
+          gate.enableBody(false,gate.x,gate.y,true,true);
+        }
+        gate.setAlpha(this.ironGatesOpen?0.22:1);
+      });
+      this.showStatus(this.ironGatesOpen?"IRON GATE OPEN!":"IRON GATE CLOSED!");
+      if(this.ironGatesOpen)this.time.delayedCall(2000,()=>{
+        if(this.ended||!this.ironGates)return;
+        this.ironGatesOpen=false;
+        this.ironGates.forEach(gate=>{
+          if(gate.active){gate.enableBody(false,gate.x,gate.y,true,true);gate.setAlpha(1);}
+        });
+        this.showStatus("IRON GATE CLOSED!");
+      });
+    }});
+  }
+  addStageGimmicks(){
+    const unlocked=saveData.unlockedGimmicks||[];
+    // 解放済みのギミックだけが、それ以降のステージにランダム出現する。
+    if(unlocked.includes("maze")&&Math.random()<0.45)this.addMazeWalls();
+    if(unlocked.includes("ironGate")&&Math.random()<0.45)this.addIronGates();
   }
   movePaddle(x){
     if(!this.paddle||this.ended)return;
@@ -836,6 +920,8 @@ class BreakerScene extends Phaser.Scene {
     const totalReward=scoreCoins+firstClearBonus;
     saveData.coins+=totalReward;
     if(firstClear)saveData.cleared.push(this.stageNumber);
+    if(firstClear&&this.stageNumber===10&&!saveData.unlockedGimmicks.includes("maze"))saveData.unlockedGimmicks.push("maze");
+    if(firstClear&&this.stageNumber===20&&!saveData.unlockedGimmicks.includes("ironGate"))saveData.unlockedGimmicks.push("ironGate");
     selectedStage=getNextStageNumber();
     persist();
     renderMeta();
