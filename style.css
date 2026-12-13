@@ -123,3 +123,12 @@ button,select{font:inherit;color:#f4f0d8;background:#252d49;border:1px solid #59
 
 /* Large character catalog: searchable and rendered in small batches for mobile performance. */
 .collection-progress{font-size:10px;color:#aab2d1;margin:0 2px 8px}.collection-search{display:block;width:100%;box-sizing:border-box;margin:0 0 10px;padding:11px 12px;border:1px solid #596184;border-radius:8px;background:#1b2138;color:#f4f5ff;font:inherit;font-size:12px;outline:none}.collection-search:focus{border-color:#78e6d0}.collection-more{display:block;width:100%;margin:12px 0 4px;padding:11px;border:1px solid #596184;border-radius:8px;background:#202743;color:#78e6d0;font-weight:700}.collection-more[hidden]{display:none}
+
+/* Character book collection fraction and completion meter */
+.collection-progress{display:block;margin:0 2px 12px;padding:12px;border:1px solid #454d70;border-radius:8px;background:#1b2138;color:#aab2d1}
+.collection-progress-top{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:9px}
+.collection-progress-top strong{font-size:19px;letter-spacing:.04em;color:#f7d66a}
+.collection-progress-top span{font-size:12px;font-weight:900;color:#78e6d0}
+.collection-progress-track{height:9px;overflow:hidden;border:1px solid #454d70;border-radius:99px;background:#101323}
+.collection-progress-track span{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#78e6d0,#f7d66a);box-shadow:0 0 10px #78e6d077;transition:width .25s ease}
+.collection-progress>small{display:block;margin-top:7px;font-size:9px;color:#9da8cb}
