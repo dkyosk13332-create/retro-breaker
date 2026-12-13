@@ -637,26 +637,55 @@ class BreakerScene extends Phaser.Scene {
     }
   }
   addMazeWalls(){
-    // 囲いのない横バー迷路。1〜3か所の通り道をランダムに作る。
+    // ステージ11〜13は横型で慣れてもらい、14以降は4種類の形状からランダムに選ぶ。
     const wallGroup=this.physics.add.staticGroup();
+    const shapeIndex=this.stageNumber<=13?0:Phaser.Math.Between(0,3);
     const gapCount=Phaser.Math.Between(1,3);
-    const mazeY=Phaser.Math.Clamp(this.gimmickBaseY+Phaser.Math.Between(-8,8),300,365);
-    const left=18,right=342,barHeight=8,gapWidth=gapCount===1?58:gapCount===2?48:42;
-    const segmentWidth=(right-left-gapCount*gapWidth)/(gapCount+1);
-    let cursor=left;
+    const barHeight=8;
     const walls=[];
-    for(let i=0;i<=gapCount;i++){
-      const width=segmentWidth;
-      if(width>8)walls.push([cursor+width/2,mazeY,width,barHeight]);
-      cursor+=width+gapWidth;
+    const addHorizontal=(y,x1,x2,gaps=gapCount)=>{
+      const gapWidth=gaps===1?58:gaps===2?48:42;
+      const segmentWidth=(x2-x1-gaps*gapWidth)/(gaps+1);
+      let cursor=x1;
+      for(let i=0;i<=gaps;i++){
+        if(segmentWidth>8)walls.push([cursor+segmentWidth/2,y,segmentWidth,barHeight]);
+        cursor+=segmentWidth+gapWidth;
+      }
+    };
+    const addVertical=(x,y1,y2,gaps=gapCount)=>{
+      const gapWidth=gaps===1?34:gaps===2?28:24;
+      const segmentHeight=(y2-y1-gaps*gapWidth)/(gaps+1);
+      let cursor=y1;
+      for(let i=0;i<=gaps;i++){
+        if(segmentHeight>8)walls.push([x,cursor+segmentHeight/2,barHeight,segmentHeight]);
+        cursor+=segmentHeight+gapWidth;
+      }
+    };
+    const baseY=Phaser.Math.Clamp(this.gimmickBaseY+Phaser.Math.Between(-8,8),300,365);
+    if(shapeIndex===0){
+      // 横型：従来どおり、1〜3か所の通り道を用意。
+      addHorizontal(baseY,18,342,gapCount);
+    }else if(shapeIndex===1){
+      // L字型：横棒と右側の縦棒を組み合わせ、端に抜け道を残す。
+      addHorizontal(baseY-22,48,312,Math.max(1,gapCount-1));
+      addVertical(300,baseY-22,Math.min(430,baseY+58),1);
+    }else if(shapeIndex===2){
+      // 縦型：左右に分かれた縦バー。各バーに通り道を設ける。
+      addVertical(126,baseY-38,Math.min(430,baseY+58),gapCount);
+      addVertical(234,baseY-38,Math.min(430,baseY+58),Math.max(1,4-gapCount));
+    }else{
+      // ジグザグ型：高さと左右位置をずらした横バーで進路を変える。
+      addHorizontal(baseY-34,18,218,1);
+      addHorizontal(baseY,142,342,1);
+      addHorizontal(baseY+34,18,218,1);
     }
-    Phaser.Utils.Array.Shuffle(walls);
     walls.forEach(([x,y,w,h])=>{
       const wall=this.add.rectangle(x,y,w,h,0x66738d).setStrokeStyle(1,0xb5c3d8).setDepth(2);
       wall.gimmickType="maze-wall";
       this.physics.add.existing(wall,true);
       wallGroup.add(wall);
     });
+    this.mazeShape=["horizontal","L","vertical","zigzag"][shapeIndex];
     this.mazeGapCount=gapCount;
     this.mazeWalls=wallGroup;
   }
