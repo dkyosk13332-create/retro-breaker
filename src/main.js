@@ -1176,6 +1176,7 @@ class BreakerScene extends Phaser.Scene {
     if(firstClear&&this.stageNumber===30&&!saveData.unlockedGimmicks.includes("movingBlocks"))saveData.unlockedGimmicks.push("movingBlocks");
     if(firstClear&&this.stageNumber===40&&!saveData.unlockedGimmicks.includes("warpGates"))saveData.unlockedGimmicks.push("warpGates");
     selectedStage=getNextStageNumber();
+    selectedStagePage=selectedStage>50?2:1;
     persist();
     renderMeta();
     this.showClearScreen({score:this.score,scoreCoins,firstClearBonus,totalReward,firstClear});
