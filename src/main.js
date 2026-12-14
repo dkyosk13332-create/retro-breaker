@@ -36,6 +36,7 @@ function loadSave() {
 const saveData = loadSave();
 saveData.equipped=Array.from({length:5},(_,i)=>saveData.equipped[i]||null);
 let selectedStage = 1;
+let selectedStagePage = 1;
 let gameScene = null;
 let activeFormationSlot = 0;
 let formationSort = "rarity";
@@ -91,21 +92,29 @@ function renderGameTeam(){
   });
 }
 function getNextStageNumber(){
-  // 通常進行は未クリアの最小ステージを次の目標にする。テスト解放ステージの先行クリアで進行が飛ばない。
-  for(let stage=1;stage<=50;stage++)if(!saveData.cleared.includes(stage))return stage;
-  return 50;
+  // テスト用に100ステージまで順番に次の目標を設定。
+  for(let stage=1;stage<=100;stage++)if(!saveData.cleared.includes(stage))return stage;
+  return 100;
 }
 function getUnlockedStageNumbers(){
-  // テスト用：確認しやすいよう、全50ステージを選択可能にする。
-  return new Set(Array.from({length:50},(_,index)=>index+1));
+  // テスト用：確認しやすいよう、全100ステージを選択可能にする。
+  return new Set(Array.from({length:100},(_,index)=>index+1));
 }
 function renderStageGrid(){
   if(!ui.stagesGrid)return;
   const unlockedStages=getUnlockedStageNumbers();
   if(!unlockedStages.has(selectedStage))selectedStage=1;
-  ui.stageProgress.textContent="クリア済み "+saveData.cleared.length+" / 50　・　テスト中：全50ステージ解放";
+  selectedStagePage=selectedStage>50?2:1;
+  ui.stageProgress.textContent="クリア済み "+saveData.cleared.length+" / 100　・　テスト中：全100ステージ解放";
+  document.querySelectorAll("[data-stage-page]").forEach(button=>{
+    const page=Number(button.dataset.stagePage);
+    button.classList.toggle("active",page===selectedStagePage);
+    button.setAttribute("aria-pressed",page===selectedStagePage?"true":"false");
+  });
   ui.stagesGrid.innerHTML="";
-  for(let n=1;n<=50;n++){
+  const firstStage=(selectedStagePage-1)*50+1;
+  const lastStage=firstStage+49;
+  for(let n=firstStage;n<=lastStage;n++){
     const cleared=saveData.cleared.includes(n);
     const unlocked=unlockedStages.has(n);
     const button=document.createElement("button");
@@ -404,6 +413,11 @@ ui.stageStart.addEventListener("click",()=>{
   showScreen("game");
   if(gameScene) gameScene.scene.restart({stage:selectedStage});
 });
+document.querySelectorAll("[data-stage-page]").forEach(button=>button.addEventListener("click",()=>{
+  selectedStagePage=Number(button.dataset.stagePage);
+  selectedStage=selectedStagePage===1?1:51;
+  renderStageGrid();
+}));
 renderMeta();
 showScreen("home");
 
@@ -626,7 +640,7 @@ class BreakerScene extends Phaser.Scene {
       if(label)brick.labelText=this.add.text(x,y,label,{fontFamily:"monospace",fontSize:brickH>=13?"8px":brickH>=10?"7px":"6px",fontStyle:"bold",color:"#171a2b"}).setOrigin(.5).setDepth(type==="iron"?3:2);
     }
   }
-  addMazeWalls(){
+  addMazeWalls(offsetY=0){
     // ステージ11〜13は横型で慣れてもらい、14以降は4種類の形状からランダムに選ぶ。
     const wallGroup=this.physics.add.staticGroup();
     const shapeIndex=this.stageNumber<=13?0:Phaser.Math.Between(0,3);
@@ -651,7 +665,7 @@ class BreakerScene extends Phaser.Scene {
         cursor+=segmentHeight+gapWidth;
       }
     };
-    const baseY=Phaser.Math.Clamp(this.gimmickBaseY+Phaser.Math.Between(-8,8),300,365);
+    const baseY=Phaser.Math.Clamp(this.gimmickBaseY+Phaser.Math.Between(-8,8)+offsetY,276,390);
     if(shapeIndex===0){
       // 横型：従来どおり、1〜3か所の通り道を用意。
       addHorizontal(baseY,18,342,gapCount);
@@ -679,9 +693,9 @@ class BreakerScene extends Phaser.Scene {
     this.mazeGapCount=gapCount;
     this.mazeWalls=wallGroup;
   }
-  addIronGates(){
+  addIronGates(offsetY=0){
     // 形状を3種類からランダム選択。全体を従来どおりパドルから離した高さに保つ。
-    const gateCenterY=this.gimmickBaseY-10;
+    const gateCenterY=this.gimmickBaseY-10+offsetY;
     const shapes=[
       [[104,-31,112,7,0],[256,0,7,76,1],[180,33,58,7,0]],
       [[180,-35,150,7,0],[180,0,7,76,1],[180,35,150,7,0]],
@@ -747,12 +761,12 @@ class BreakerScene extends Phaser.Scene {
     this.events.on("update",updateMovingMarks);
     this.events.once("shutdown",()=>this.events.off("update",updateMovingMarks));
   }
-  addWarpGates(){
+  addWarpGates(offsetY=0){
     // ステージ進行に合わせて組数を増やす。41〜44は1組、45〜49は2組、50以降は最大3組。
     const pairCount=this.stageNumber>=50?3:this.stageNumber>=45?2:1;
     const palette=[0x8b7bff,0x62e6ed,0xffa45c];
     const candidates=[];
-    const yBase=Phaser.Math.Clamp(this.gimmickBaseY-95,175,315);
+    const yBase=Phaser.Math.Clamp(this.gimmickBaseY-95+offsetY,145,350);
     const xPositions=[52,116,180,244,308];
     [-52,0,52].forEach((yOffset,row)=>{
       xPositions.forEach((x,col)=>{
@@ -826,32 +840,42 @@ class BreakerScene extends Phaser.Scene {
     this.showStatus("WARP!");
   }
   addStageGimmicks(){
-    // ステージ11以降は必ずギミックを1種類配置する。
-    // 新ギミックの初登場ステージでは必ずそのギミックを体験できるようにし、
-    // 以降は解放済みのギミックから1種類をランダムで選ぶ。
     const stage=this.stageNumber;
-    let choices=[];
-    if(stage>=11&&stage<=20){
-      choices=["maze"];
-    }else if(stage===21){
-      choices=["ironGate"];
-    }else if(stage>=22&&stage<=30){
-      choices=["maze","ironGate"];
-    }else if(stage===31){
-      choices=["movingBlocks"];
-    }else if(stage>=32&&stage<=40){
-      choices=["maze","ironGate","movingBlocks"];
-    }else if(stage===41){
-      choices=["warpGates"];
-    }else if(stage>=42&&stage<=50){
-      choices=["maze","ironGate","movingBlocks","warpGates"];
+    const gimmicks=["maze","ironGate","movingBlocks","warpGates"];
+    let count=0;
+    if(stage>=11&&stage<=20)count=1;
+    else if(stage===21)count=1;
+    else if(stage>=22&&stage<=30)count=1;
+    else if(stage===31)count=1;
+    else if(stage>=32&&stage<=40)count=1;
+    else if(stage===41)count=1;
+    else if(stage>=42&&stage<=50)count=1;
+    else if(stage>=51&&stage<=70)count=2;
+    else if(stage>=71&&stage<=90)count=3;
+    else if(stage>=91&&stage<=100)count=4;
+    if(!count)return;
+    // 初登場ステージでは必ず新ギミックを体験。以降は解放済みの中から抽選。
+    let selected=[];
+    if(stage>=11&&stage<=20)selected=["maze"];
+    else if(stage===21)selected=["ironGate"];
+    else if(stage>=22&&stage<=30)selected=["maze","ironGate"];
+    else if(stage===31)selected=["movingBlocks"];
+    else if(stage>=32&&stage<=40)selected=["maze","ironGate","movingBlocks"];
+    else if(stage===41)selected=["warpGates"];
+    else if(stage>=42&&stage<=50)selected=["maze","ironGate","movingBlocks","warpGates"];
+    else if(stage>=51){
+      selected=gimmicks.slice();
+      Phaser.Utils.Array.Shuffle(selected);
+      selected=selected.slice(0,count);
     }
-    if(!choices.length)return;
-    const selected=choices[Math.floor(Math.random()*choices.length)];
-    if(selected==="maze")this.addMazeWalls();
-    else if(selected==="ironGate")this.addIronGates();
-    else if(selected==="movingBlocks")this.addMovingBlocks();
-    else if(selected==="warpGates")this.addWarpGates();
+    // 複数配置時は上下の高さをずらし、ギミック同士の重なりを抑える。
+    selected.forEach(type=>{
+      if(type==="maze")this.addMazeWalls(stage>=51?-24:0);
+      else if(type==="ironGate")this.addIronGates(stage>=51?30:0);
+      else if(type==="movingBlocks")this.addMovingBlocks();
+      else if(type==="warpGates")this.addWarpGates(stage>=51?-28:0);
+    });
+    this.activeStageGimmicks=selected.slice();
   }
   movePaddle(x){
     if(!this.paddle||this.ended)return;
