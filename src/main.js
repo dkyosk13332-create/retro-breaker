@@ -1165,7 +1165,7 @@ class BreakerScene extends Phaser.Scene {
     this.clearComplete=true;
     this.balls.forEach(ball=>ball.body.setVelocity(0,0));
     const firstClear=!saveData.cleared.includes(this.stageNumber);
-    const scoreCoins=Math.floor(this.score/100);
+    const scoreCoins=Math.floor(this.score/50);
     const firstClearBonus=firstClear?(this.stageNumber%10===0?900:300):0;
     const totalReward=scoreCoins+firstClearBonus;
     saveData.coins+=totalReward;
