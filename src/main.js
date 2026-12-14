@@ -1258,6 +1258,47 @@ class BreakerScene extends Phaser.Scene {
   }
   updateHud(){ui.score.textContent=String(this.score).padStart(6,"0");ui.lives.textContent="♥".repeat(Math.max(0,this.lives));ui.lives.setAttribute("aria-label",this.lives+" lives");}
   showStatus(message){ui.status.textContent=message;}
+  stabilizeBallTrajectory(ball){
+    if(!ball.active||!ball.body||ball.body.speed<5)return;
+    const velocity=ball.body.velocity;
+    const speed=velocity.length();
+    // 水平方向に近すぎる軌道を避け、必ず一定量は上下に進ませる。
+    const minVerticalSpeed=BALL_SPEED*0.24;
+    if(Math.abs(velocity.y)<minVerticalSpeed){
+      const verticalSign=velocity.y===0?(ball.antiLoopVerticalSign||-1):Math.sign(velocity.y);
+      const vy=verticalSign*minVerticalSpeed;
+      const vx=Math.sign(velocity.x||1)*Math.sqrt(Math.max(0,speed*speed-vy*vy));
+      velocity.set(vx,vy);
+      ball.body.setVelocity(vx,vy);
+    }
+    // 一定時間後にほぼ同じ場所へ戻っている場合は、反射ループと判断して軌道を少し変える。
+    if(ball.antiLoopSampleAt===undefined){
+      ball.antiLoopSampleAt=this.time.now;
+      ball.antiLoopSampleX=ball.x;
+      ball.antiLoopSampleY=ball.y;
+      return;
+    }
+    if(this.time.now-ball.antiLoopSampleAt<2200)return;
+    const dx=ball.x-ball.antiLoopSampleX;
+    const dy=ball.y-ball.antiLoopSampleY;
+    if(dx*dx+dy*dy<42*42){
+      const current=ball.body.velocity;
+      const currentSpeed=Math.max(BALL_SPEED,current.length());
+      const verticalSign=Math.sign(current.y)||ball.antiLoopVerticalSign||-1;
+      const horizontalSign=-(Math.sign(current.x)||1);
+      const vy=verticalSign*currentSpeed*0.42;
+      const vx=horizontalSign*currentSpeed*Math.sqrt(1-0.42*0.42);
+      ball.body.setVelocity(vx,vy);
+      ball.antiLoopVerticalSign=-verticalSign;
+      ball.antiLoopSampleAt=this.time.now;
+      ball.antiLoopSampleX=ball.x;
+      ball.antiLoopSampleY=ball.y;
+      return;
+    }
+    ball.antiLoopSampleAt=this.time.now;
+    ball.antiLoopSampleX=ball.x;
+    ball.antiLoopSampleY=ball.y;
+  }
   update(){
     const piercingColorActive=this.time.now<(this.piercePowerUntil||0);
     this.balls.forEach(ball=>{if(ball.active)ball.setFillStyle(piercingColorActive?0x78e6f0:0xffe28a);});
@@ -1290,7 +1331,9 @@ class BreakerScene extends Phaser.Scene {
       this.launchVelocityWatchUntil=0;
     }
     this.balls.slice().forEach(ball=>{
-      if(ball.active&&ball.y>HEIGHT+12){ball.destroy();this.balls=this.balls.filter(b=>b!==ball);}
+      if(!ball.active)return;
+      this.stabilizeBallTrajectory(ball);
+      if(ball.y>HEIGHT+12){ball.destroy();this.balls=this.balls.filter(b=>b!==ball);}
     });
     if(this.balls.length===0){this.ball=this.createBall(this.paddle.x,this.paddle.y-16,false);this.loseLife();}
   }
