@@ -1,0 +1,34 @@
+name: Build GameMonetize ZIP
+
+on:
+  push:
+    branches:
+      - gamemonetize-zip-prep
+  workflow_dispatch:
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Prepare upload folder
+        run: |
+          mkdir -p package/src
+          cp index.html style.css package/
+          cp src/main.js src/characters-data.js package/src/
+          cp CHARACTER_DATA_LICENSE.md package/
+
+      - name: Create ZIP with index.html at archive root
+        run: |
+          cd package
+          zip -r ../RETRO-BREAKER-GameMonetize.zip .
+
+      - name: Upload ZIP artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: RETRO-BREAKER-GameMonetize
+          path: RETRO-BREAKER-GameMonetize.zip
+          if-no-files-found: error
+          retention-days: 14
