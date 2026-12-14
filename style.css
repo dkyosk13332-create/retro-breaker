@@ -58,6 +58,9 @@ button,select{font:inherit;color:#f4f0d8;background:#252d49;border:1px solid #59
 .stages-heading h2{font-size:22px;color:#f7d66a;margin:4px 0}
 .stages-heading .back-button{font-size:10px;white-space:nowrap}
 .stage-progress{font-size:10px;color:#aab2d1;margin:0 3px 4px}
+.stage-page-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:2px 1px 8px}
+.stage-page-tabs button{padding:9px 8px;border:1px solid #596184;border-radius:7px;background:#202743;color:#aab2d1;font:700 10px monospace;letter-spacing:.06em}
+.stage-page-tabs button.active{border-color:#78e6d0;background:#303755;color:#78e6d0;box-shadow:0 0 10px #78e6d033}
 .stages-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;overflow:auto;min-height:0;padding:2px 1px 8px}
 .stage-card{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-height:62px;padding:6px 2px;background:#202743;border:1px solid #596184;border-radius:7px;color:#f7d66a}
 .stage-card-number{font-size:18px;font-weight:900}
