@@ -16,11 +16,12 @@ let collectionVisibleCount = 100;
 function loadSave() {
   try {
     const saved = JSON.parse(localStorage.getItem(SAVE_KEY) || "{}");
+    const hasExistingSave = Object.keys(saved).length > 0;
+    const starterCoins = saved.starterCoinsV3Granted || hasExistingSave ? 0 : 1000;
     return {
-      // テスト用初期コイン：新規ユーザーは10,000枚。旧5,000枚付与済みデータには差分5,000枚を一度だけ追加。
-      coins: (Number.isFinite(saved.coins) ? saved.coins : 0) + (saved.testStarterCoinsV2Granted ? 0 : (saved.testStarterCoinsGranted ? 5000 : 10000)),
-      testStarterCoinsGranted: true,
-      testStarterCoinsV2Granted: true,
+      // 新規プレイヤーの初期コインは1,000枚。既存セーブの残高は変更しない。
+      coins: (Number.isFinite(saved.coins) ? saved.coins : 0) + starterCoins,
+      starterCoinsV3Granted: true,
       rareGachaUnlocked: saved.rareGachaUnlocked === true,
       unownedGachaUnlocked: saved.unownedGachaUnlocked === true,
       cleared: Array.isArray(saved.cleared) ? saved.cleared : [],
@@ -30,7 +31,7 @@ function loadSave() {
       equipped: Array.isArray(saved.equipped) ? Array.from({length:5},(_,i)=>saved.equipped[i]||null) : ["A","あ","い","B","7"]
     };
   } catch (_) {
-    return {coins:10000,testStarterCoinsGranted:true,testStarterCoinsV2Granted:true,rareGachaUnlocked:false,unownedGachaUnlocked:false,cleared:[],unlockedGimmicks:[],owned:["A","あ","い","B","7"],favorites:[],equipped:["A","あ","い","B","7"]};
+    return {coins:1000,starterCoinsV3Granted:true,rareGachaUnlocked:false,unownedGachaUnlocked:false,cleared:[],unlockedGimmicks:[],owned:["A","あ","い","B","7"],favorites:[],equipped:["A","あ","い","B","7"]};
   }
 }
 const saveData = loadSave();
@@ -92,20 +93,21 @@ function renderGameTeam(){
   });
 }
 function getNextStageNumber(){
-  // テスト用に100ステージまで順番に次の目標を設定。
   for(let stage=1;stage<=100;stage++)if(!saveData.cleared.includes(stage))return stage;
   return 100;
 }
 function getUnlockedStageNumbers(){
-  // テスト用：確認しやすいよう、全100ステージを選択可能にする。
-  return new Set(Array.from({length:100},(_,index)=>index+1));
+  // STAGE 1から開始し、クリア済みステージの次の1ステージまで解放する。
+  const highestCleared = saveData.cleared.length ? Math.max(...saveData.cleared) : 0;
+  const highestUnlocked = Math.min(100, highestCleared + 1);
+  return new Set(Array.from({length:highestUnlocked},(_,index)=>index+1));
 }
 function renderStageGrid(){
   if(!ui.stagesGrid)return;
   const unlockedStages=getUnlockedStageNumbers();
   if(!unlockedStages.has(selectedStage))selectedStage=1;
-  selectedStagePage=selectedStage>50?2:1;
-  ui.stageProgress.textContent="クリア済み "+saveData.cleared.length+" / 100　・　テスト中：全100ステージ解放";
+  if(![1,2].includes(selectedStagePage))selectedStagePage=1;
+  ui.stageProgress.textContent="解放済み "+unlockedStages.size+" / 100　・　クリア済み "+saveData.cleared.length+" / 100";
   document.querySelectorAll("[data-stage-page]").forEach(button=>{
     const page=Number(button.dataset.stagePage);
     button.classList.toggle("active",page===selectedStagePage);
@@ -415,7 +417,6 @@ ui.stageStart.addEventListener("click",()=>{
 });
 document.querySelectorAll("[data-stage-page]").forEach(button=>button.addEventListener("click",()=>{
   selectedStagePage=Number(button.dataset.stagePage);
-  selectedStage=selectedStagePage===1?1:51;
   renderStageGrid();
 }));
 renderMeta();
