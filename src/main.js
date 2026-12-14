@@ -1,4 +1,4 @@
-const WIDTH = 360;
+const WIDTH = 420;
 const HEIGHT = 560;
 const BALL_SPEED = 300;
 const SAVE_KEY = "retro-breaker-save-v1";
@@ -559,12 +559,13 @@ class BreakerScene extends Phaser.Scene {
         break;
       }
     }
-    // ブロック数に合わせて列数と大きさを変える。序盤は大きく、終盤は細かくする。
-    const cols=this.stageNumber<=5?8:this.stageNumber<=14?10:this.stageNumber<=24?12:this.stageNumber<=34?14:16;
+    // ステージ1〜10は従来配置を維持。11以降は最大15段になるよう列数を自動調整する。
     const gapX=3,gapY=3;
-    const usableWidth=340;
+    const usableWidth=400;
+    const legacyCols=this.stageNumber<=5?8:this.stageNumber<=14?10:this.stageNumber<=24?12:this.stageNumber<=34?14:16;
+    const cols=this.stageNumber<=10?legacyCols:Math.max(legacyCols,Math.ceil(targetCount/15));
     const brickW=(usableWidth-gapX*(cols-1))/cols;
-    const brickH=cols<=8?15:cols<=10?13:cols<=12?11:cols<=14?10:9;
+    const brickH=this.stageNumber<=10?(cols<=8?15:cols<=10?13:11):9;
     const rows=Math.ceil(targetCount/cols);
     // Keep stage gimmicks five brick-row intervals below the lowest brick row.
     this.gimmickBaseY=58+(rows-1)*(brickH+gapY)+brickH/2+5*(brickH+gapY);
