@@ -859,11 +859,23 @@ class BreakerScene extends Phaser.Scene {
     let selected=[];
     if(stage>=11&&stage<=20)selected=["maze"];
     else if(stage===21)selected=["ironGate"];
-    else if(stage>=22&&stage<=30)selected=["maze","ironGate"];
+    else if(stage>=22&&stage<=30){
+      selected=["maze","ironGate"];
+      Phaser.Utils.Array.Shuffle(selected);
+      selected=selected.slice(0,1);
+    }
     else if(stage===31)selected=["movingBlocks"];
-    else if(stage>=32&&stage<=40)selected=["maze","ironGate","movingBlocks"];
+    else if(stage>=32&&stage<=40){
+      selected=["maze","ironGate","movingBlocks"];
+      Phaser.Utils.Array.Shuffle(selected);
+      selected=selected.slice(0,1);
+    }
     else if(stage===41)selected=["warpGates"];
-    else if(stage>=42&&stage<=50)selected=["maze","ironGate","movingBlocks","warpGates"];
+    else if(stage>=42&&stage<=50){
+      selected=gimmicks.slice();
+      Phaser.Utils.Array.Shuffle(selected);
+      selected=selected.slice(0,1);
+    }
     else if(stage>=51){
       selected=gimmicks.slice();
       Phaser.Utils.Array.Shuffle(selected);
