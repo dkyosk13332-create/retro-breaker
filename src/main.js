@@ -39,6 +39,41 @@ saveData.equipped=Array.from({length:5},(_,i)=>saveData.equipped[i]||null);
 let selectedStage = 1;
 let selectedStagePage = 1;
 let gameScene = null;
+let gameMonetizeBannerPending = false;
+let gameMonetizePausedScene = null;
+
+window.retroBreakerShowGameMonetizeBanner = function () {
+  if (window.sdk && typeof window.sdk.showBanner === "function") {
+    window.sdk.showBanner();
+    gameMonetizeBannerPending = false;
+  } else {
+    gameMonetizeBannerPending = true;
+  }
+};
+
+window.retroBreakerHandleGameMonetizeEvent = function (eventName) {
+  if (eventName === "SDK_READY") {
+    if (gameMonetizeBannerPending) window.retroBreakerShowGameMonetizeBanner();
+    return;
+  }
+  if (eventName === "SDK_GAME_PAUSE") {
+    const scene = gameScene;
+    if (scene && document.getElementById("screen-game")?.classList.contains("active")) {
+      scene.sound.mute = true;
+      if (scene.scene.isActive()) {
+        gameMonetizePausedScene = scene;
+        scene.scene.pause();
+      }
+    }
+    return;
+  }
+  if (eventName === "SDK_GAME_START" && gameMonetizePausedScene) {
+    const scene = gameMonetizePausedScene;
+    gameMonetizePausedScene = null;
+    scene.sound.mute = false;
+    scene.scene.resume();
+  }
+};
 let activeFormationSlot = 0;
 let formationSort = "rarity";
 let formationElementFilter = "all";
@@ -382,6 +417,7 @@ function showScreen(name){
   }
   document.querySelectorAll(".screen").forEach(screen=>screen.classList.toggle("active",screen===target));
   document.querySelectorAll(".nav-item").forEach(button=>button.classList.toggle("active",button.dataset.go===name));
+  if(name==="home"&&window.retroBreakerShowGameMonetizeBanner)window.retroBreakerShowGameMonetizeBanner();
   if(name==="formation"||name==="collection")renderMeta();
   if(name==="game"&&gameScene&&gameScene.scale)gameScene.scale.refresh();
 }
@@ -1180,6 +1216,7 @@ class BreakerScene extends Phaser.Scene {
     persist();
     renderMeta();
     this.showClearScreen({score:this.score,scoreCoins,firstClearBonus,totalReward,firstClear});
+    if(window.retroBreakerShowGameMonetizeBanner)window.retroBreakerShowGameMonetizeBanner();
     this.showStatus("STAGE CLEAR!");
   }
   showClearScreen(result){
@@ -1274,6 +1311,7 @@ class BreakerScene extends Phaser.Scene {
     });
     document.body.appendChild(overlay);
     this.gameOverOverlay=overlay;
+    if(window.retroBreakerShowGameMonetizeBanner)window.retroBreakerShowGameMonetizeBanner();
   }
   resumeAfterRevive(){
     if(this.gameOverOverlay){this.gameOverOverlay.remove();this.gameOverOverlay=null;}
