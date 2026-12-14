@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="./style.css">
   <script src="https://cdn.jsdelivr.net/npm/phaser@3.90.0/dist/phaser.min.js"></script>
   <script defer src="./src/characters-data.js"></script>
-  <script defer src="./src/main.js?v=anti-loop-20261214"></script>
+  <script defer src="./src/main.js?v=stage-100-multi-gimmicks-20261214"></script>
 </head>
 <body>
 <main class="app-shell">
@@ -17,11 +17,15 @@
   <section id="screen-home" class="screen active">
     <div class="home-hero"><div class="eyebrow">CLASSIC ARCADE • BUILD YOUR TEAM</div><h1>RETRO<br><span>BREAKER</span></h1><p>YOUR PIXEL ADVENTURE STARTS HERE</p><button id="home-play" class="primary-button">▶ PLAY GAME</button></div>
     <div class="home-shortcuts"><button data-go="gacha">GACHA</button><button data-go="formation">FORMATION</button><button data-go="collection">COLLECTION</button></div>
-    <div class="home-note">5 CHARACTER SLOTS ・ STAGE 01 — 50</div>
+    <div class="home-note">5 CHARACTER SLOTS ・ STAGE 01 — 100</div>
   </section>
   <section id="screen-stages" class="screen stages-screen">
     <div class="stages-heading"><button class="back-button" data-go="home">← HOME</button><div><span>SELECT YOUR STAGE</span><h2>STAGE MAP</h2></div></div>
     <p id="stage-progress" class="stage-progress"></p>
+    <div class="stage-page-tabs" role="group" aria-label="ステージページ">
+      <button type="button" data-stage-page="1" class="active" aria-pressed="true">01 — 50</button>
+      <button type="button" data-stage-page="2" aria-pressed="false">51 — 100</button>
+    </div>
     <div id="stages-grid" class="stages-grid" aria-label="ステージ選択"></div>
     <button id="stage-begin" class="primary-button stage-begin" type="button">STAGE 01 を開始 ▶</button>
   </section>
