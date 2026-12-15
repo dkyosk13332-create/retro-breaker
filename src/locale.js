@@ -14,7 +14,7 @@
     ["画</b>"," strokes</b>"],["未入手","Not owned"],["はすでに SLOT "," is already in SLOT "],[" に編成中！同じキャラは重複できないよ。","! You cannot equip the same character twice."],
     ["編成枠がいっぱいだよ！編成中のキャラをタップして外してね。","Your team is full! Tap an equipped character to remove them first."],
     [" を SLOT "," added to SLOT "],[" に編成したよ！","!"],
-    ["キャラクター収集率","Character collection progress"],["キャラクター獲得数","Characters collected"],[" ・ 検索 "," · Search results: "],
+    ["キャラクター収集率","Character collection progress"],["キャラクター獲得数","Characters collected"],[" ・ 検索 "," · Search: "],
     ["もっと表示（","Show more ("],["通常","Standard"],["★3〜★5限定","★3–★5 Only"],["未入手限定","Unowned Only"],
     ["やめる","Cancel"],["1回 · ","1 Pull · "],["10連 · ","10 Pulls · "],["通常ガチャ","Standard Gacha"],["★3〜★5限定ガチャ","★3–★5 Gacha"],["未入手キャラ限定ガチャ","Unowned Characters Gacha"],
     ["解放には5,000コイン必要だよ！","You need 5,000 coins to unlock this mode!"],["ガチャモードを解放する？","Unlock this gacha mode?"],["を解放するには5,000コイン必要だよ。解放後は何度でも利用できるよ。"," costs 5,000 coins to unlock. You can use it anytime after unlocking."],["5,000コインで解放","Unlock for 5,000 Coins"],["コインが足りないよ！","Not enough coins!"],
