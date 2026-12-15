@@ -25,7 +25,7 @@
     ["特殊効果なし","No special effect"],["パドル反射時にボール分裂","Balls split when bouncing off the paddle"],["ブロックへの追加ダメージ","Deals extra damage to blocks"],["ボールの貫通数アップ","Increases ball pierce count"],["ステージ開始時のライフ＋1","Start each stage with +1 life"],["パドル幅アップ","Increases paddle width"],
     ["スコア倍率 1.1倍","Score multiplier x1.1"],["スコア倍率 1.2倍","Score multiplier x1.2"],["スコア倍率 1.3倍","Score multiplier x1.3"],["スコア倍率 1.4倍","Score multiplier x1.4"],["スコア倍率 1.5倍","Score multiplier x1.5"],["スコア倍率 1.6倍","Score multiplier x1.6"],["スコア倍率 1.7倍","Score multiplier x1.7"],["スコア倍率 1.8倍","Score multiplier x1.8"],["スコア倍率 1.9倍","Score multiplier x1.9"],
     ["旧バージョンのキャラクター","Legacy character"],["排出率：","Rates: "],["通常ガチャと同じ確率","Same rates as Standard Gacha"],[" · 重複コイン +"," · Duplicate coins +"],
-    ["未所持限定","Unowned Only"],["ステージページ","Stage pages"],["ステージ選択","Stage selection"],["現在のチーム編成","Current team"],
+    ["未所持限定","Unowned Characters"],["ステージページ","Stage pages"],["ステージ選択","Stage selection"],["現在のチーム編成","Current team"],
     ["コインを使って新しい仲間を獲得しよう。","Spend coins to recruit new allies."],["仲間との出会いが待っている！","Your next ally is waiting!"],
     ["バトルに連れていく5体を選ぼう。","Choose five characters to take into battle."],["枠を選んでからキャラをタップ","Select a slot, then tap a character."],
     ["並び替え","Sort by"],["レア度順","Rarity"],["画数が多い順","Most strokes"],["属性順","Element"],["入手順","Acquisition order"],["お気に入り","Favorites"],
@@ -46,8 +46,8 @@
   function translate(value, target=language) {
     let result = String(value);
     for (const [from,to] of (target === "en" ? toEnglish : toJapanese)) result = result.split(from).join(to);
-    if (target === "en") result = result.replace(/(\\d+)画/g,"$1 strokes").replace(/(\\d+)枚/g,"$1 coins").replace(/(\\d+)件/g,"$1 results");
-    else result = result.replace(/(\\d+) strokes/g,"$1画").replace(/(\\d+) coins/g,"$1枚").replace(/(\\d+) results/g,"$1件");
+    if (target === "en") result = result.replace(/(\d+)画/g,"$1 strokes").replace(/(\d+)枚/g,"$1 coins").replace(/(\d+)件/g,"$1 results");
+    else result = result.replace(/(\d+) strokes/g,"$1画").replace(/(\d+) coins/g,"$1枚").replace(/(\d+) results/g,"$1件");
     return result;
   }
   function translateNode(node) {
