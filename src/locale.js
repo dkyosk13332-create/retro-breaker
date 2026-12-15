@@ -46,8 +46,8 @@
   if (!["ja","en"].includes(language)) language = "en";
   function translate(value, target=language) {
     let result = String(value);
-    if (target === "en") result = result.replace(/(\\d+)画/g,"$1 strokes").replace(/(\\d+)枚/g,"$1 coins");
-    else result = result.replace(/(\\d+) strokes/g,"$1画").replace(/(\\d+) coins/g,"$1枚");
+    if (target === "en") result = result.replace(/(\d+)画/g,"$1 strokes").replace(/(\d+)枚/g,"$1 coins");
+    else result = result.replace(/(\d+) strokes/g,"$1画").replace(/(\d+) coins/g,"$1枚");
     for (const [from,to] of (target === "en" ? toEnglish : toJapanese)) result = result.split(from).join(to);
     return result;
   }
