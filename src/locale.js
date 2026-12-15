@@ -25,6 +25,20 @@
     ["特殊効果なし","No special effect"],["パドル反射時にボール分裂","Balls split when bouncing off the paddle"],["ブロックへの追加ダメージ","Deals extra damage to blocks"],["ボールの貫通数アップ","Increases ball pierce count"],["ステージ開始時のライフ＋1","Start each stage with +1 life"],["パドル幅アップ","Increases paddle width"],
     ["スコア倍率 1.1倍","Score multiplier x1.1"],["スコア倍率 1.2倍","Score multiplier x1.2"],["スコア倍率 1.3倍","Score multiplier x1.3"],["スコア倍率 1.4倍","Score multiplier x1.4"],["スコア倍率 1.5倍","Score multiplier x1.5"],["スコア倍率 1.6倍","Score multiplier x1.6"],["スコア倍率 1.7倍","Score multiplier x1.7"],["スコア倍率 1.8倍","Score multiplier x1.8"],["スコア倍率 1.9倍","Score multiplier x1.9"],
     ["旧バージョンのキャラクター","Legacy character"]
+
+    ["ステージページ","Stage pages"],["ステージ選択","Stage selection"],["現在のチーム編成","Current team"],
+    ["コインを使って新しい仲間を獲得しよう。","Spend coins to recruit new allies."],["仲間との出会いが待っている！","Your next ally is waiting!"],
+    ["バトルに連れていく5体を選ぼう。","Choose five characters to take into battle."],["枠を選んでからキャラをタップ","Select a slot, then tap a character."],
+    ["並び替え","Sort by"],["レア度順","Rarity"],["画数が多い順","Most strokes"],["属性順","Element"],["入手順","Acquisition order"],["お気に入り","Favorites"],
+    ["属性で絞り込み","Filter by element"],["すべての属性","All elements"],["火属性","Fire"],["水属性","Water"],["木属性","Wood"],["ライフ属性","Life"],["パドル属性","Paddle"],["スコア属性","Score"],
+    ["出会ったキャラクターと能力を確認しよう。","Review the characters you have discovered and their abilities."],["キャラクター名で検索","Search character names"],["もっと表示","Show more"],
+    ["コインを購入するか、広告を見て無料で獲得しよう。","Buy coins or earn them for free by watching ads."],["コインをまとめてチャージ","Get a bundle of coins"],["お手軽パック","Starter pack"],["おすすめパック","Popular pack"],["たっぷりパック","Large pack"],["お得パック","Best value"],["いちばんお得","Best value"],
+    ["広告視聴でコインGET","Earn coins by watching ads"],["動画広告を見る","Watch a video ad"],["広告を最後まで見るとコインを獲得！","Watch the full ad to earn coins!"],["1回の視聴につき +100 COINS（予定）","+100 COINS per view (planned)"],["広告を見る","Watch Ad"],["購入","Buy"],["購入・広告機能は準備中です。","Purchases and ads are coming soon."],
+    ["ゲームの遊び方と保存について。","How to play and save data."],["ゲーム画面を指でなぞるとパドルが左右に動くよ。タップするとボールが発射されるよ。","Move the paddle by dragging across the game screen. Tap to launch the ball."],
+    ["鉄ブロックは破壊できないブロック。キャラクターの属性やアイテムを活用してステージを攻略しよう。","Iron blocks cannot be destroyed. Use character elements and items to clear each stage."],
+    ["コイン・ステージクリア状況・所持キャラクター・編成は、このブラウザに保存されるよ。","Coins, stage progress, owned characters, and your team are saved in this browser."],
+    ["メインメニュー","Main menu"],["解放済み","Unlocked"],["クリア済み","Cleared"],["開始","Start"],["通常","Standard"],
+    ["旧バージョンのキャラクター","Legacy character"]
   ];
   const toEnglish = [...translations].sort((a,b)=>b[0].length-a[0].length);
   const toJapanese = [...translations].map(([ja,en])=>[en,ja]).sort((a,b)=>b[0].length-a[0].length);
