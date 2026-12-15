@@ -68,6 +68,7 @@ const ui = {
   formationElementFilter:document.getElementById("formation-element-filter"),
   summonLabel:document.getElementById("summon-label"),
   summonTenLabel:document.getElementById("summon-ten-label"),
+  gachaRates:document.getElementById("gacha-rates"),
   gameTeam:document.getElementById("game-team")
 };
 
@@ -274,6 +275,7 @@ function activateGachaMode(mode){
   ui.summonLabel.textContent="1回 · "+cost+" COIN";
   ui.summonTenLabel.textContent="10連 · "+cost*9+" COIN";
   ui.gachaResult.textContent=mode==="normal"?"通常ガチャ":mode==="rare"?"★3〜★5限定ガチャ":"未入手キャラ限定ガチャ";
+  if(ui.gachaRates)ui.gachaRates.textContent=mode==="rare"?"排出率：★3 70% · ★4 25% · ★5 5%":mode==="unowned"?"排出率：通常ガチャと同じ確率（★1 45% · ★2 30% · ★3 17% · ★4 7% · ★5 1%）":"排出率：★1 45% · ★2 30% · ★3 17% · ★4 7% · ★5 1%";
 }
 function setGachaMode(mode){
   const unlocked=mode==="normal"||(mode==="rare"?saveData.rareGachaUnlocked:saveData.unownedGachaUnlocked);
