@@ -149,3 +149,5 @@ button,select{font:inherit;color:#f4f0d8;background:#252d49;border:1px solid #59
 .book-grid .pick-card small{font-size:7px;line-height:1.25;max-height:2.5em;overflow:hidden;margin-top:4px}
 .book-grid .pick-card i{right:4px;top:24px;font-size:14px}
 @media(min-width:520px){.book-grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}.book-grid .pick-card{padding:9px 7px;min-height:104px}.book-grid .pick-card strong{font-size:20px}}
+
+.header-tools{display:flex;align-items:center;gap:10px}.language-picker{display:flex;align-items:center;gap:5px;color:#aab2d1;font-size:9px}.language-picker select{padding:5px 6px;font-size:9px;border-color:#596184;background:#202743;color:#78e6d0}
