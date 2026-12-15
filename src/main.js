@@ -301,7 +301,7 @@ function requestSummon(count){
     "引く",()=>summon(count));
 }
 function chooseCharacterByRarity(pool,rareOnly=false){
-  const weights=rareOnly?{3:30,4:14,5:4}:{1:22,2:30,3:30,4:14,5:4};
+  const weights=rareOnly?{3:70,4:25,5:5}:{1:45,2:30,3:17,4:7,5:1};
   const tiers=Object.entries(weights).map(([rarity,weight])=>({rarity:Number(rarity),weight,items:pool.filter(c=>c.rarity===Number(rarity))})).filter(t=>t.items.length);
   const total=tiers.reduce((sum,t)=>sum+t.weight,0);
   if(!total)return pool[Math.floor(Math.random()*pool.length)];
