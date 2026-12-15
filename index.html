@@ -9,11 +9,12 @@
   <link rel="stylesheet" href="./style.css?v=wide-field-15-rows-fix-20261214">
   <script src="https://cdn.jsdelivr.net/npm/phaser@3.90.0/dist/phaser.min.js"></script>
   <script defer src="./src/characters-data.js"></script>
+  <script defer src="./src/locale.js"></script>
   <script defer src="./src/main.js?v=release-stage-lock-starter-1000-v2-20261214"></script>
 </head>
 <body>
 <main class="app-shell">
-  <header class="app-header"><div class="brand">RETRO <span>BREAKER</span></div><div class="coin-display">COIN <strong id="coins">0</strong></div></header>
+  <header class="app-header"><div class="brand">RETRO <span>BREAKER</span></div><div class="header-tools"><label class="language-picker" for="language-select">LANG <select id="language-select" aria-label="Language"><option value="ja">日本語</option><option value="en">English</option></select></label><div class="coin-display">COIN <strong id="coins">0</strong></div></div></header>
   <section id="screen-home" class="screen active">
     <div class="home-hero"><div class="eyebrow">CLASSIC ARCADE • BUILD YOUR TEAM</div><h1>RETRO<br><span>BREAKER</span></h1><p>YOUR PIXEL ADVENTURE STARTS HERE</p><button id="home-play" class="primary-button">▶ PLAY GAME</button></div>
     <div class="home-shortcuts"><button data-go="gacha">GACHA</button><button data-go="formation">FORMATION</button><button data-go="collection">COLLECTION</button></div>
